@@ -116,24 +116,34 @@ class TestApiRatesEndpoint(unittest.TestCase):
 
 
 class TestFrontendConsistency(unittest.TestCase):
-    def test_index_html_contains_all_10_banks(self):
+    """前端卡片由 static/app.js 的 BANKS／EXCHANGES 設定產生：確認每個後端來源都有對應卡片。"""
+
+    def _read(self, *parts):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        with open(os.path.join(root, "index.html"), "r", encoding="utf-8") as f:
-            html = f.read()
+        with open(os.path.join(root, *parts), "r", encoding="utf-8") as f:
+            return f.read()
+
+    def test_frontend_config_covers_all_banks(self):
+        js = self._read("static", "app.js")
         bank_ids = [
             "linebank", "nextbank", "cubank", "sinopac", "richart",
             "ctbc", "bot", "esun", "dbs", "hsbc"
         ]
         for bid in bank_ids:
-            self.assertIn(f'id="card-{bid}"', html, f"Missing card-{bid}")
-            self.assertIn(f'id="{bid}-rate"', html, f"Missing {bid}-rate")
-            self.assertIn(f'id="{bid}-fee-twd"', html, f"Missing {bid}-fee-twd")
-            self.assertIn(f'id="{bid}-fee-usd"', html, f"Missing {bid}-fee-usd")
-            self.assertIn(f'id="{bid}-usd"', html, f"Missing {bid}-usd")
-            self.assertIn(f'id="{bid}-fee-note"', html, f"Missing {bid}-fee-note")
-            self.assertIn(f'id="{bid}-diff"', html, f"Missing {bid}-diff")
-        self.assertIn("updateBestBank", html)
-        self.assertIn("getStandardBankFee", html)
+            self.assertIn(f"id: '{bid}'", js, f"Missing bank config {bid}")
+
+    def test_frontend_maps_every_backend_provider(self):
+        import main
+        js = self._read("static", "app.js")
+        for provider, *_ in main.BANK_FETCHERS + main.EXCHANGE_FETCHERS:
+            self.assertIn(f"'{provider}'", js, f"前端沒有對應後端來源 {provider}")
+
+    def test_index_html_loads_scripts_and_containers(self):
+        html = self._read("index.html")
+        for src in ("/static/calc.js", "/static/app.js", "/static/style.css"):
+            self.assertIn(src, html)
+        for cid in ("cards-usdt", "cards-usdc", "cards-bank", "summaryRows-usdt", "summaryRows-usdc"):
+            self.assertIn(f'id="{cid}"', html)
 
 
 if __name__ == "__main__":

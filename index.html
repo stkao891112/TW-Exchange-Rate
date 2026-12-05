@@ -2,10 +2,7 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TWD 換 USDT/USDC">
@@ -13,2408 +10,254 @@
 <meta name="description" content="實時比較各交易所和銀行匯率，計算手續費">
 <link rel="manifest" href="/static/manifest.json">
 <link rel="icon" type="image/png" href="/static/app_icon.png">
-<link rel="shortcut icon" type="image/png" href="/static/app_icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/static/app_icon.png">
 <title>台灣交易所與銀行匯率即時比價</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --bg: #0e0f11;
-    --surface: #16181c;
-    --surface2: #1e2026;
-    --border: rgba(255,255,255,0.07);
-    --border2: rgba(255,255,255,0.13);
-    --text: #f0f1f3;
-    --muted: #6b7080;
-    --accent: #e8ff47;
-    --accent-dim: rgba(232,255,71,0.12);
-    --green: #3dffa0;
-    --red: #ff5f5f;
-    --font-mono: 'DM Mono', monospace;
-    --font-body: 'Noto Sans TC', sans-serif;
-  }
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: var(--bg); color: var(--text); font-family: var(--font-body);
-    min-height: 100vh; padding: 2rem 1rem 4rem; position: relative; overflow-x: hidden;
-    /* 手機全屏模式 */
-    height: 100vh;
-    padding-top: max(2rem, env(safe-area-inset-top));
-    padding-bottom: max(4rem, env(safe-area-inset-bottom));
-    padding-left: max(1rem, env(safe-area-inset-left));
-    padding-right: max(1rem, env(safe-area-inset-right));
-  }
-  body::before {
-    content: ''; position: fixed; inset: 0;
-    background-image: linear-gradient(rgba(232,255,71,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(232,255,71,0.08) 1px, transparent 1px);
-    background-size: 54px 54px; pointer-events: none; z-index: 0;
-    animation: gridMove 25s linear infinite;
-  }
-  @keyframes gridMove {
-    0% { background-position: 0 0; }
-    100% { background-position: 54px 54px; }
-  }
-
-  /* 強效鮮明動態背景光暈 */
-  .bg-orb {
-    position: fixed;
-    border-radius: 50%;
-    filter: blur(75px);
-    pointer-events: none;
-    z-index: 0;
-    opacity: 0.85;
-    will-change: transform;
-  }
-  .orb-1 {
-    width: 600px;
-    height: 600px;
-    top: -150px;
-    left: -150px;
-    background: radial-gradient(circle, rgba(232, 255, 71, 0.28) 0%, rgba(232, 255, 71, 0.08) 50%, transparent 70%);
-    animation: orbFloat1 18s ease-in-out infinite alternate;
-  }
-  .orb-2 {
-    width: 650px;
-    height: 650px;
-    bottom: -200px;
-    right: -150px;
-    background: radial-gradient(circle, rgba(61, 255, 160, 0.25) 0%, rgba(61, 255, 160, 0.06) 50%, transparent 70%);
-    animation: orbFloat2 22s ease-in-out infinite alternate;
-  }
-  .orb-3 {
-    width: 550px;
-    height: 550px;
-    top: 35%;
-    left: 35%;
-    background: radial-gradient(circle, rgba(0, 229, 255, 0.22) 0%, rgba(0, 229, 255, 0.05) 50%, transparent 70%);
-    animation: orbFloat3 26s ease-in-out infinite alternate;
-  }
-  .orb-4 {
-    width: 500px;
-    height: 500px;
-    bottom: 25%;
-    left: -100px;
-    background: radial-gradient(circle, rgba(168, 85, 247, 0.22) 0%, rgba(168, 85, 247, 0.05) 50%, transparent 70%);
-    animation: orbFloat4 20s ease-in-out infinite alternate;
-  }
-
-  @keyframes orbFloat1 {
-    0% { transform: translate(0, 0) scale(1); }
-    50% { transform: translate(160px, 100px) scale(1.2); }
-    100% { transform: translate(-40px, 180px) scale(0.9); }
-  }
-  @keyframes orbFloat2 {
-    0% { transform: translate(0, 0) scale(1); }
-    50% { transform: translate(-140px, -150px) scale(1.25); }
-    100% { transform: translate(80px, -80px) scale(0.85); }
-  }
-  @keyframes orbFloat3 {
-    0% { transform: translate(-50%, -50%) scale(1); }
-    50% { transform: translate(-25%, -30%) scale(1.3); }
-    100% { transform: translate(-70%, -70%) scale(0.85); }
-  }
-  @keyframes orbFloat4 {
-    0% { transform: translate(0, 0) scale(1); }
-    50% { transform: translate(120px, -100px) scale(1.2); }
-    100% { transform: translate(-50px, 80px) scale(0.9); }
-  }
-  .wrap { max-width: 900px; margin: 0 auto; position: relative; z-index: 1; }
-  .header { margin-bottom: 2.5rem; animation: fadeUp 0.5s ease both; }
-  .header-tag { font-family: var(--font-mono); font-size: 11px; color: var(--accent); letter-spacing: 0.12em; margin-bottom: 0.5rem; opacity: 0.8; }
-  .header h1 { font-size: clamp(24px, 4vw, 36px); font-weight: 300; letter-spacing: -0.02em; line-height: 1.2; }
-  .header h1 strong { font-weight: 500; color: var(--accent); }
-  .header-sub { margin-top: 0.5rem; font-size: 14px; color: var(--muted); font-weight: 300; }
-  .input-section { background: rgba(22, 24, 28, 0.75); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.13); border-radius: 16px; padding: 1.5rem; margin-bottom: 1.75rem; animation: fadeUp 0.5s 0.08s ease both; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4); }
-  .input-label { font-size: 11px; font-family: var(--font-mono); color: var(--muted); letter-spacing: 0.1em; margin-bottom: 0.75rem; }
-  .input-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .input-wrapper { flex: 1; min-width: 200px; position: relative; }
-  .currency-badge { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-family: var(--font-mono); font-size: 13px; font-weight: 500; color: var(--accent); pointer-events: none; user-select: none; }
-  .twd-input { width: 100%; background: var(--surface2); border: 1px solid var(--border2); border-radius: 10px; padding: 14px 16px 14px 52px; font-family: var(--font-mono); font-size: 22px; font-weight: 500; color: var(--text); outline: none; transition: border-color 0.2s; -moz-appearance: textfield; }
-  .twd-input::-webkit-inner-spin-button, .twd-input::-webkit-outer-spin-button { -webkit-appearance: none; }
-  .twd-input:focus { border-color: var(--accent); }
-  .preset-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; font-family: var(--font-mono); font-size: 12px; color: var(--muted); cursor: pointer; transition: all 0.15s; white-space: nowrap; }
-  .preset-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
-  .mode-btn {
-    flex: 1; padding: 12px; font-family: var(--font-body); font-size: 14px; font-weight: 500;
-    background: var(--surface); border: 1px solid var(--border2); border-radius: 10px;
-    color: var(--muted); cursor: pointer; transition: all 0.25s ease; text-align: center;
-  }
-  .mode-btn:hover {
-    border-color: var(--accent);
-    color: var(--text);
-    box-shadow: 0 0 12px rgba(232, 255, 71, 0.25);
-  }
-  .mode-btn.active {
-    border: 1px solid var(--accent) !important;
-    color: var(--accent) !important;
-    background: rgba(232, 255, 71, 0.12) !important;
-    box-shadow: 0 0 22px rgba(232, 255, 71, 0.5), inset 0 0 10px rgba(232, 255, 71, 0.2) !important;
-    font-weight: 600 !important;
-    animation: pulseGlow 2.5s infinite alternate ease-in-out;
-  }
-  @keyframes pulseGlow {
-    0% {
-      box-shadow: 0 0 16px rgba(232, 255, 71, 0.4), inset 0 0 8px rgba(232, 255, 71, 0.15);
-    }
-    100% {
-      box-shadow: 0 0 28px rgba(232, 255, 71, 0.7), inset 0 0 14px rgba(232, 255, 71, 0.3);
-    }
-  }
-  .refresh-row { display: flex; align-items: center; justify-content: space-between; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); flex-wrap: wrap; gap: 8px; }
-  .update-time { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
-  .update-time .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green); margin-right: 6px; animation: blink 2s ease-in-out infinite; }
-  .update-time .dot.loading { background: #f0a500; animation: blink 0.6s ease-in-out infinite; }
-  .update-time .dot.error { background: var(--red); animation: none; }
-  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
-  .refresh-btn { background: transparent; border: 1px solid var(--border2); border-radius: 8px; padding: 7px 16px; font-family: var(--font-mono); font-size: 12px; color: var(--muted); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.15s; }
-  .refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
-  .refresh-btn.spin .ricon { animation: spin 0.8s linear infinite; }
-  .ricon { display: inline-block; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .wf-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:1rem; margin-bottom:2rem; }
-  .wf-table { width:100%; border-collapse:collapse; font-family:var(--font-mono); font-size:12px; }
-  .wf-table th { text-align:left; color:var(--muted); font-weight:400; padding:4px 6px; border-bottom:1px solid var(--border2); }
-  .wf-table td { padding:5px 6px; border-bottom:1px solid var(--border); }
-  .wf-table td.num, .wf-table th.num { text-align:right; }
-  .wf-table tr.wf-top td { color:var(--green); }
-  .wf-chains { display:flex; flex-wrap:wrap; gap:6px; margin-top:0.5rem; }
-  .wf-chip { font-family:var(--font-mono); font-size:11px; padding:4px 8px; border:1px solid var(--border2); border-radius:6px; color:var(--muted); }
-  .wf-chip b { color:var(--accent); font-weight:500; }
-  .section-title { font-size: 11px; font-family: var(--font-mono); color: var(--muted); letter-spacing: 0.1em; margin-bottom: 0.75rem; animation: fadeUp 0.5s 0.14s ease both; }
-  .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; margin-bottom: 1.75rem; }
-  .ex-card { background: rgba(22, 24, 28, 0.72); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px; padding: 1.25rem; position: relative; overflow: visible; transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s; animation: fadeUp 0.5s ease both; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
-  .ex-card:hover { transform: translateY(-3px); border-color: rgba(232, 255, 71, 0.4); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 15px rgba(232, 255, 71, 0.15); }
-  .ex-card.best { border-color: var(--accent); background: linear-gradient(135deg, rgba(22, 24, 28, 0.85) 60%, rgba(232, 255, 71, 0.1)); box-shadow: 0 8px 28px rgba(232, 255, 71, 0.25); }
-  .ex-card.best::after { content: 'BEST'; position: absolute; top: 12px; right: 12px; font-family: var(--font-mono); font-size: 9px; font-weight: 500; letter-spacing: 0.12em; color: var(--bg); background: var(--accent); padding: 3px 8px; border-radius: 4px; }
-  .card-header { margin-bottom: 0.9rem; }
-  .card-name { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 3px; }
-  .card-pair { font-family: var(--font-mono); font-size: 10px; color: var(--muted); letter-spacing: 0.06em; }
-  .card-rate-row { display: flex; align-items: baseline; gap: 6px; margin-bottom: 0.8rem; }
-  .card-rate-label { font-family: var(--font-mono); font-size: 10px; color: var(--muted); letter-spacing: 0.06em; min-width: 38px; }
-  .card-rate-val { font-family: var(--font-mono); font-size: 18px; font-weight: 500; color: var(--text); }
-  .card-rate-unit { font-family: var(--font-mono); font-size: 10px; color: var(--muted); }
-  .fee-toggle-wrap { margin-bottom: 0.75rem; }
-  .wd-chain-panel { background: var(--surface2); border: 1px solid var(--border2); border-radius: 10px; padding: 10px 12px; margin-bottom: 1rem; }
-  .wd-chain-title { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
-  .wd-chain-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
-  .wd-chain-item { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-  .wd-chain-item select { background: var(--surface); color: var(--text); border: 1px solid var(--border2); border-radius: 6px; padding: 4px 6px; font-family: var(--font-mono); font-size: 11px; width: 100%; }
-  .fee-toggle { display: flex; gap: 4px; background: var(--surface2); border-radius: 8px; padding: 3px; width: 100%; }
-  .fee-btn { flex: 1; padding: 5px 0; font-family: var(--font-mono); font-size: 11px; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 6px; cursor: pointer; transition: all 0.15s; text-align: center; white-space: nowrap; }
-  .fee-btn.active { background: var(--surface); color: var(--accent); border-color: rgba(232,255,71,0.3); }
-  .fee-btn:hover:not(.active) { color: var(--text); }
-  .fee-info { display: flex; align-items: center; justify-content: space-between; margin-top: 5px; }
-  .fee-label { font-family: var(--font-mono); font-size: 10px; color: var(--muted); }
-  .fee-val { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
-  .custom-fee-row { display: none; align-items: center; gap: 6px; margin-top: 6px; }
-  .custom-fee-row.show { display: flex; }
-  .custom-fee-input { flex: 1; background: var(--surface2); border: 1px solid var(--border2); border-radius: 6px; padding: 5px 10px; font-family: var(--font-mono); font-size: 12px; color: var(--text); outline: none; transition: border-color 0.15s; -moz-appearance: textfield; }
-  .custom-fee-input::-webkit-inner-spin-button, .custom-fee-input::-webkit-outer-spin-button { -webkit-appearance: none; }
-  .custom-fee-input:focus { border-color: var(--accent); }
-  .custom-fee-pct { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
-  .divider { height: 1px; background: var(--border); margin: 0.9rem 0; }
-  .result-label { font-family: var(--font-mono); font-size: 10px; color: var(--muted); letter-spacing: 0.08em; margin-bottom: 4px; }
-  .result-usdt { font-family: var(--font-mono); font-size: 28px; font-weight: 500; color: var(--green); line-height: 1; }
-  .result-usdt.loading { color: var(--muted); font-size: 20px; }
-  .result-unit { font-family: var(--font-mono); font-size: 12px; color: var(--muted); margin-top: 3px; }
-  .result-fee-note { font-family: var(--font-mono); font-size: 10px; color: var(--muted); margin-top: 4px; }
-  .result-diff { font-family: var(--font-mono); font-size: 11px; margin-top: 6px; }
-  .result-diff.positive { color: var(--green); }
-  .result-diff.negative { color: var(--red); }
-  .card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 0.9rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
-  .card-status { font-family: var(--font-mono); font-size: 10px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
-  .status-dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
-  .status-dot.live { background: var(--green); }
-  .status-dot.error { background: var(--red); }
-  .status-dot.searching { background: #f0a500; animation: blink 0.6s ease-in-out infinite; }
-  .skel { background: var(--surface2); border-radius: 4px; animation: shimmer 1.5s ease-in-out infinite; }
-  @keyframes shimmer { 0%,100%{opacity:0.6} 50%{opacity:0.25} }
-  .skel-lg { height: 24px; width: 110px; }
-  .summary { background: var(--surface); border: 1px solid var(--border2); border-radius: 14px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; display: none; animation: fadeUp 0.3s ease both; }
-  .summary.show { display: block; }
-  .summary-title { font-size: 11px; font-family: var(--font-mono); color: var(--muted); letter-spacing: 0.1em; margin-bottom: 0.9rem; }
-  .summary-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border); }
-  .summary-row:last-child { border-bottom: none; }
-  .summary-left { display: flex; align-items: center; gap: 8px; }
-  .summary-name { font-size: 13px; color: var(--text); }
-  .summary-tag { font-family: var(--font-mono); font-size: 9px; color: var(--muted); background: var(--surface2); padding: 3px 8px; border-radius: 4px; }
-  .summary-tag.bank { background: var(--accent-dim); color: var(--accent); font-weight: 500; border: 1px solid rgba(232,255,71,0.3); }
-  .summary-tag.exchange { background: rgba(61,255,160,0.12); color: var(--green); font-weight: 500; border: 1px solid rgba(61,255,160,0.3); }
-  .summary-right { text-align: right; }
-  .summary-usdt { font-family: var(--font-mono); font-size: 16px; font-weight: 500; color: var(--green); }
-  .summary-rate { font-family: var(--font-mono); font-size: 10px; color: var(--muted); margin-top: 2px; }
-  .note-box { background: var(--surface); border: 1px solid var(--border2); border-radius: 12px; padding: 1.25rem; margin-top: 2rem; font-size: 13px; line-height: 1.6; color: var(--text); animation: fadeUp 0.5s 0.3s ease both; }
-  .note-box strong { color: var(--accent); font-weight: 500; }
-  .note-box br { margin: 0.5rem 0; display: block; }
-  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-  @media (max-width: 768px) {
-    .cards-grid { grid-template-columns: 1fr; }
-    .header h1 { font-size: 24px; }
-    .summary-row { padding: 6px 0; }
-    .summary-name { font-size: 12px; }
-    .summary-usdt { font-size: 14px; }
-    .summary-rate { font-size: 9px; }
-    .summary-tag { font-size: 8px; padding: 2px 5px; }
-  }
-  
-  @media (max-width: 600px) {
-    body { font-size: 13px; }
-    .header h1 { font-size: 20px; }
-    .header-sub { font-size: 12px; }
-    .input-label { font-size: 13px; }
-    .twd-input { font-size: 16px; }
-    .preset-btn { font-size: 11px; padding: 6px 10px; }
-    .cards-grid { gap: 1rem; }
-    .summary { padding: 1rem; }
-    .summary-title { font-size: 10px; margin-bottom: 0.6rem; }
-    .summary-row { padding: 5px 0; gap: 4px; }
-    .summary-left { gap: 4px; }
-    .summary-name { font-size: 11px; }
-    .summary-usdt { font-size: 12px; }
-    .summary-rate { font-size: 8px; }
-    .summary-tag { font-size: 7px; padding: 1px 4px; }
-    .card-name { font-size: 14px; }
-    .card-pair { font-size: 10px; }
-    .card-rate-val { font-size: 18px; }
-    .result-usdt { font-size: 18px; }
-    
-    /* 排行榜改為單列 */
-    div[style*="grid-template-columns: 1fr 1fr"] {
-      grid-template-columns: 1fr !important;
-    }
-  }
-
-  .api-source-link {
-    position: fixed;
-    bottom: 20px;
-    right: 20px;
-    z-index: 9999;
-    background: #16181c;
-    border: 1px solid rgba(232, 255, 71, 0.4);
-    border-radius: 20px;
-    padding: 8px 16px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--accent);
-    text-decoration: none;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
-    transition: all 0.2s ease;
-    backdrop-filter: blur(8px);
-  }
-  .api-source-link:hover {
-    border-color: var(--accent);
-    background: rgba(232, 255, 71, 0.15);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(232, 255, 71, 0.35);
-  }
-</style>
+<link rel="stylesheet" href="/static/style.css?v=20261206">
 </head>
 <body>
 
-<!-- 動態背景光暈球 -->
+<!-- 動態背景（純裝飾） -->
 <div class="bg-orb orb-1"></div>
 <div class="bg-orb orb-2"></div>
 <div class="bg-orb orb-3"></div>
 <div class="bg-orb orb-4"></div>
-
-<!-- 背景網格隨機流動雷射光束 Canvas -->
-<canvas id="grid-laser-canvas" style="position: fixed; inset: 0; pointer-events: none; z-index: 0; width: 100%; height: 100%;"></canvas>
+<canvas id="grid-laser-canvas" aria-hidden="true"></canvas>
 
 <div class="wrap">
-  <div class="header">
+  <header class="header">
     <div class="header-tag">USDT/USDC EXCHANGE AGGREGATOR</div>
     <h1><strong id="mode-title">TWD</strong> 換 <strong>USDT/USDC</strong> 比較</h1>
     <p class="header-sub" id="mode-subtitle">實時匯率 · 手續費計算 · 最佳價格</p>
+  </header>
+
+  <!-- 模式切換 -->
+  <div class="mode-row">
+    <button id="btn-buy-mode" class="mode-btn active" data-action="mode" data-mode="buy">💰 TWD 買入 USDT/USDC</button>
+    <button id="btn-sell-mode" class="mode-btn" data-action="mode" data-mode="sell">💵 USDT/USDC 賣回 TWD</button>
   </div>
 
-  <!-- 模式切換按鈕 -->
-  <div style="display: flex; gap: 10px; margin-bottom: 1.5rem;">
-    <button id="btn-buy-mode" class="mode-btn active" onclick="switchMode('buy')">💰 TWD 買入 USDT/USDC</button>
-    <button id="btn-sell-mode" class="mode-btn" onclick="switchMode('sell')">💵 USDT/USDC 賣回 TWD</button>
-  </div>
-
-  <div class="input-section">
-    <div class="input-label" id="input-label">💰 輸入台幣金額</div>
+  <!-- 金額輸入 -->
+  <section class="input-section">
+    <label class="input-label" id="input-label" for="twdInput">💰 輸入台幣金額</label>
     <div class="input-row">
       <div class="input-wrapper">
         <span class="currency-badge" id="input-currency-badge">TWD</span>
-        <input type="number" id="twdInput" class="twd-input" placeholder="輸入金額" value="10000">
+        <input type="number" id="twdInput" class="twd-input" placeholder="輸入金額" min="0" inputmode="decimal">
       </div>
     </div>
-    <div id="twd-presets" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:1rem;">
-      <button class="preset-btn" onclick="setAmount(1000)">1,000</button>
-      <button class="preset-btn" onclick="setAmount(5000)">5,000</button>
-      <button class="preset-btn" onclick="setAmount(10000)">10,000</button>
-      <button class="preset-btn" onclick="setAmount(50000)">50,000</button>
-      <button class="preset-btn" onclick="setAmount(100000)">100,000</button>
-      <button class="preset-btn" onclick="setAmount(500000)">500,000</button>
-      <button class="preset-btn" onclick="setAmount(1000000)">1,000,000</button>
+    <div id="twd-presets" class="preset-row">
+      <button class="preset-btn" data-action="preset" data-value="1000">1,000</button>
+      <button class="preset-btn" data-action="preset" data-value="5000">5,000</button>
+      <button class="preset-btn" data-action="preset" data-value="10000">10,000</button>
+      <button class="preset-btn" data-action="preset" data-value="50000">50,000</button>
+      <button class="preset-btn" data-action="preset" data-value="100000">100,000</button>
+      <button class="preset-btn" data-action="preset" data-value="500000">500,000</button>
+      <button class="preset-btn" data-action="preset" data-value="1000000">1,000,000</button>
     </div>
-    <div id="usdt-presets" style="display:none; gap:6px; flex-wrap:wrap; margin-top:1rem;">
-      <button class="preset-btn" onclick="setCryptoAmount(100)">100</button>
-      <button class="preset-btn" onclick="setCryptoAmount(500)">500</button>
-      <button class="preset-btn" onclick="setCryptoAmount(1000)">1,000</button>
-      <button class="preset-btn" onclick="setCryptoAmount(5000)">5,000</button>
-      <button class="preset-btn" onclick="setCryptoAmount(10000)">10,000</button>
-      <button class="preset-btn" onclick="setCryptoAmount(50000)">50,000</button>
-      <button class="preset-btn" onclick="setCryptoAmount(100000)">100,000</button>
+    <div id="usdt-presets" class="preset-row">
+      <button class="preset-btn" data-action="preset" data-value="100">100</button>
+      <button class="preset-btn" data-action="preset" data-value="500">500</button>
+      <button class="preset-btn" data-action="preset" data-value="1000">1,000</button>
+      <button class="preset-btn" data-action="preset" data-value="5000">5,000</button>
+      <button class="preset-btn" data-action="preset" data-value="10000">10,000</button>
+      <button class="preset-btn" data-action="preset" data-value="50000">50,000</button>
+      <button class="preset-btn" data-action="preset" data-value="100000">100,000</button>
     </div>
     <div class="refresh-row">
       <span class="update-time" id="updateTime"><span class="dot loading"></span>載入中...</span>
-      <button class="refresh-btn" id="refreshBtn" onclick="fetchAllRates()">
-        <span class="ricon">⟳</span>
-        <span>更新</span>
+      <button class="refresh-btn" id="refreshBtn" data-action="refresh">
+        <span class="ricon">⟳</span><span>更新</span>
       </button>
     </div>
-  </div>
+  </section>
 
-  <!-- 排行榜與銀行地區控制列 -->
-  <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 0.8rem;">
-    <div style="font-size: 14px; font-weight: 600; color: var(--text-heading); display: flex; align-items: center; gap: 6px;">
-      <span>🏆 費後淨額總排行榜</span>
-    </div>
-    
-    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-      <!-- 排行榜對象篩選 -->
-      <div id="summary-filter-toggle" style="display: flex; gap: 6px; background: var(--surface2); border-radius: 8px; padding: 3px; border: 1px solid var(--border2);">
-        <button class="fee-btn active" id="btn-summary-filter-all" onclick="setSummaryFilter('all')" style="padding: 4px 12px; font-size: 11px;">🌐 顯示全部</button>
-        <button class="fee-btn" id="btn-summary-filter-exchange" onclick="setSummaryFilter('exchange')" style="padding: 4px 12px; font-size: 11px;">🪙 只顯示交易所</button>
-        <button class="fee-btn" id="btn-summary-filter-bank" onclick="setSummaryFilter('bank')" style="padding: 4px 12px; font-size: 11px;">🏦 只顯示銀行</button>
+  <!-- 排行榜控制列 -->
+  <div class="control-bar">
+    <div class="control-title">🏆 費後淨額總排行榜</div>
+    <div class="control-group">
+      <div class="toggle-group" role="group" aria-label="排行榜篩選">
+        <button class="fee-btn" id="btn-summary-filter-all" data-action="filter" data-filter="all">🌐 顯示全部</button>
+        <button class="fee-btn" id="btn-summary-filter-exchange" data-action="filter" data-filter="exchange">🪙 只顯示交易所</button>
+        <button class="fee-btn" id="btn-summary-filter-bank" data-action="filter" data-filter="bank">🏦 只顯示銀行</button>
       </div>
-
-      <!-- 銀行地區電匯預設切換 -->
-      <div id="bank-region-toggle" style="display: flex; gap: 6px; background: var(--surface2); border-radius: 8px; padding: 3px; border: 1px solid var(--border2);">
-        <button class="fee-btn" id="btn-region-usa" onclick="switchBankRegion('usa')" style="padding: 4px 12px; font-size: 11px;">🇺🇸 匯至美國</button>
-        <button class="fee-btn active" id="btn-region-other" onclick="switchBankRegion('other')" style="padding: 4px 12px; font-size: 11px;">🌐 匯至其他國家</button>
+      <div class="toggle-group" id="bank-region-toggle" role="group" aria-label="銀行電匯地區">
+        <button class="fee-btn" id="btn-region-usa" data-action="region" data-region="usa">🇺🇸 匯至美國</button>
+        <button class="fee-btn" id="btn-region-other" data-action="region" data-region="other">🌐 匯至其他國家</button>
       </div>
     </div>
   </div>
 
-  <div id="wd-chain-panel" class="wd-chain-panel">
-    <div class="wd-chain-title">⛓️ 買幣後提領鏈（交易所費後淨額會再扣提領手續費，預設自動選最低）</div>
-    <div class="wd-chain-grid" id="wd-chain-grid">載入提領手續費中…</div>
-  </div>
+  <div class="ref-strip" id="ref-strip"></div>
 
-  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.75rem; grid-auto-flow: row;">
-    <div id="summary-usdt" class="summary" style="margin-bottom: 0;">
-      <div class="summary-title">🥇 USDT 排行榜（費後淨額）</div>
+  <div class="summary-grid">
+    <div id="summary-usdt" class="summary">
+      <div class="summary-title">🥇 USDT 排行榜（費後淨額，點一下看成本拆解）</div>
       <div id="summaryRows-usdt"></div>
     </div>
-
-    <div id="summary-usdc" class="summary" style="margin-bottom: 0;">
-      <div class="summary-title">🥇 USDC 排行榜（費後淨額）</div>
+    <div id="summary-usdc" class="summary">
+      <div class="summary-title">🥇 USDC 排行榜（費後淨額，點一下看成本拆解）</div>
       <div id="summaryRows-usdc"></div>
     </div>
   </div>
 
+  <!-- 反向試算 -->
+  <section class="summary reverse-panel">
+    <div class="summary-title">🔁 反向試算：想拿到多少，要投入多少？</div>
+    <div class="rev-row">
+      <label for="rev-target" id="rev-label">想拿到</label>
+      <input type="number" id="rev-target" class="custom-fee-input" min="0" placeholder="例如 1000" inputmode="decimal">
+      <span id="rev-unit">USDT</span>
+      <select id="rev-coin" aria-label="試算幣種"><option value="USDT">USDT</option><option value="USDC">USDC</option></select>
+    </div>
+    <div id="rev-result"></div>
+  </section>
+
+  <!-- 交易所卡片（由 app.js 依設定產生） -->
   <div class="section-title" id="usdt-section-title">📊 USDT 到價匯率</div>
-  <div class="cards-grid">
-    <div class="ex-card" id="card-max">
-      <div class="card-header">
-        <div class="card-name">MAX 交易所</div>
-        <div class="card-pair">USDT/TWD</div>
-      </div>
-      <div class="card-rate-row">
-        <span class="card-rate-label" id="max-rate-label">賣出價</span>
-        <span class="card-rate-val" id="max-rate">--</span>
-        <span class="card-rate-unit" id="max-rate-unit">TWD</span>
-        <div id="max-rate-skel" class="skel skel-lg" style="margin-left:auto;"></div>
-      </div>
-      <div class="fee-toggle-wrap">
-        <div class="fee-info">
-          <span class="fee-label">手續費</span>
-          <span class="fee-val" id="max-fee-display">0.16%</span>
-        </div>
-        <div class="fee-toggle">
-          <button class="fee-btn active" id="max-btn-market" onclick="setFeeMode('max','market')">市價</button>
-          <button class="fee-btn" id="max-btn-limit" onclick="setFeeMode('max','limit')">限價</button>
-          <button class="fee-btn" id="max-btn-custom" onclick="setFeeMode('max','custom')">自訂</button>
-        </div>
-        <div class="custom-fee-row" id="max-custom-row">
-          <input type="number" id="max-custom-fee" class="custom-fee-input" placeholder="輸入手續費%" step="0.01" value="0.16" oninput="updateCustomFee('max')" onchange="updateCustomFee('max')">
-          <span class="custom-fee-pct">%</span>
-        </div>
-      </div>
-      <div class="divider"></div>
-      <div class="result-label" id="max-result-label">費後收到</div>
-      <div class="result-usdt loading" id="max-usdt">---</div>
-      <div class="result-unit" id="max-result-unit">USDT</div>
-      <div class="result-fee-note" id="max-fee-note">手續費計算中...</div>
-      <div class="result-diff" id="max-diff"></div>
-      <div class="card-footer">
-        <span class="card-status">
-          <span class="status-dot searching" id="max-dot"></span>
-          <span id="max-status">載入中</span>
-        </span>
-      </div>
-    </div>
-
-    <div class="ex-card" id="card-bitopro">
-      <div class="card-header">
-        <div class="card-name">BitoPro 幣託</div>
-        <div class="card-pair">USDT/TWD</div>
-      </div>
-      <div class="card-rate-row">
-        <span class="card-rate-label" id="bitopro-rate-label">賣出價</span>
-        <span class="card-rate-val" id="bitopro-rate">--</span>
-        <span class="card-rate-unit" id="bitopro-rate-unit">TWD</span>
-        <div id="bitopro-rate-skel" class="skel skel-lg" style="margin-left:auto;"></div>
-      </div>
-      <div class="fee-toggle-wrap">
-        <div class="fee-info">
-          <span class="fee-label">手續費</span>
-          <span class="fee-val" id="bitopro-fee-display">0.20%</span>
-        </div>
-        <div class="fee-toggle">
-          <button class="fee-btn active" id="bitopro-btn-market" onclick="setFeeMode('bitopro','market')">市價</button>
-          <button class="fee-btn" id="bitopro-btn-limit" onclick="setFeeMode('bitopro','limit')">限價</button>
-          <button class="fee-btn" id="bitopro-btn-custom" onclick="setFeeMode('bitopro','custom')">自訂</button>
-        </div>
-        <div class="custom-fee-row" id="bitopro-custom-row">
-          <input type="number" id="bitopro-custom-fee" class="custom-fee-input" placeholder="輸入手續費%" step="0.01" value="0.20" oninput="updateCustomFee('bitopro')" onchange="updateCustomFee('bitopro')">
-          <span class="custom-fee-pct">%</span>
-        </div>
-      </div>
-      <div class="divider"></div>
-      <div class="result-label" id="bitopro-result-label">費後收到</div>
-      <div class="result-usdt loading" id="bitopro-usdt">---</div>
-      <div class="result-unit" id="bitopro-result-unit">USDT</div>
-      <div class="result-fee-note" id="bitopro-fee-note">手續費計算中...</div>
-      <div class="result-diff" id="bitopro-diff"></div>
-      <div class="card-footer">
-        <span class="card-status">
-          <span class="status-dot searching" id="bitopro-dot"></span>
-          <span id="bitopro-status">載入中</span>
-        </span>
-      </div>
-    </div>
-
-    <div class="ex-card" id="card-hoya">
-      <div class="card-header">
-        <div class="card-name">HOYA BIT</div>
-        <div class="card-pair">USDT/TWD</div>
-      </div>
-      <div class="card-rate-row">
-        <span class="card-rate-label" id="hoya-rate-label">賣出價</span>
-        <span class="card-rate-val" id="hoya-rate">--</span>
-        <span class="card-rate-unit" id="hoya-rate-unit">TWD</span>
-        <div id="hoya-rate-skel" class="skel skel-lg" style="margin-left:auto;"></div>
-      </div>
-      <div class="fee-toggle-wrap">
-        <div class="fee-info">
-          <span class="fee-label">手續費</span>
-          <span class="fee-val" id="hoya-fee-display">0.40%</span>
-        </div>
-        <div class="fee-toggle">
-          <button class="fee-btn active" id="hoya-btn-market" onclick="setFeeMode('hoya','market')">預設 0.4%</button>
-          <button class="fee-btn" id="hoya-btn-custom" onclick="setFeeMode('hoya','custom')">自訂</button>
-        </div>
-        <div class="custom-fee-row" id="hoya-custom-row">
-          <input type="number" id="hoya-custom-fee" class="custom-fee-input" placeholder="0.1~0.5%" step="0.01" value="0.40" oninput="updateCustomFee('hoya')" onchange="updateCustomFee('hoya')">
-          <span class="custom-fee-pct">%</span>
-        </div>
-      </div>
-      <div class="divider"></div>
-      <div class="result-label" id="hoya-result-label">費後收到</div>
-      <div class="result-usdt loading" id="hoya-usdt">---</div>
-      <div class="result-unit" id="hoya-result-unit">USDT</div>
-      <div class="result-fee-note" id="hoya-fee-note">手續費計算中...</div>
-      <div class="result-diff" id="hoya-diff"></div>
-      <div class="card-footer">
-        <span class="card-status">
-          <span class="status-dot searching" id="hoya-dot"></span>
-          <span id="hoya-status">載入中</span>
-        </span>
-      </div>
-    </div>
-  </div>
+  <div class="cards-grid" id="cards-usdt"></div>
 
   <div class="section-title" id="usdc-section-title">📊 USDC 到價匯率</div>
-  <div class="cards-grid">
-    <div class="ex-card" id="card-max-usdc">
-      <div class="card-header">
-        <div class="card-name">MAX 交易所</div>
-        <div class="card-pair">USDC/TWD</div>
-      </div>
-      <div class="card-rate-row">
-        <span class="card-rate-label" id="max-usdc-rate-label">賣出價</span>
-        <span class="card-rate-val" id="max-usdc-rate">--</span>
-        <span class="card-rate-unit" id="max-usdc-rate-unit">TWD</span>
-        <div id="max-usdc-rate-skel" class="skel skel-lg" style="margin-left:auto;"></div>
-      </div>
-      <div class="fee-toggle-wrap">
-        <div class="fee-info">
-          <span class="fee-label">手續費</span>
-          <span class="fee-val" id="max-usdc-fee-display">0.16%</span>
-        </div>
-        <div class="fee-toggle">
-          <button class="fee-btn active" id="max-usdc-btn-market" onclick="setFeeMode('max-usdc','market')">市價</button>
-          <button class="fee-btn" id="max-usdc-btn-limit" onclick="setFeeMode('max-usdc','limit')">限價</button>
-          <button class="fee-btn" id="max-usdc-btn-custom" onclick="setFeeMode('max-usdc','custom')">自訂</button>
-        </div>
-        <div class="custom-fee-row" id="max-usdc-custom-row">
-          <input type="number" id="max-usdc-custom-fee" class="custom-fee-input" placeholder="輸入手續費%" step="0.01" value="0.16" oninput="updateCustomFee('max-usdc')" onchange="updateCustomFee('max-usdc')">
-          <span class="custom-fee-pct">%</span>
-        </div>
-      </div>
-      <div class="divider"></div>
-      <div class="result-label" id="max-usdc-result-label">費後收到</div>
-      <div class="result-usdt loading" id="max-usdc">---</div>
-      <div class="result-unit" id="max-usdc-result-unit">USDC</div>
-      <div class="result-fee-note" id="max-usdc-fee-note">手續費計算中...</div>
-      <div class="result-diff" id="max-usdc-diff"></div>
-      <div class="card-footer">
-        <span class="card-status">
-          <span class="status-dot searching" id="max-usdc-dot"></span>
-          <span id="max-usdc-status">載入中</span>
-        </span>
-      </div>
-    </div>
+  <div class="cards-grid" id="cards-usdc"></div>
 
-    <div class="ex-card" id="card-bitopro-usdc">
-      <div class="card-header">
-        <div class="card-name">BitoPro 幣託</div>
-        <div class="card-pair">USDC/TWD</div>
-      </div>
-      <div class="card-rate-row">
-        <span class="card-rate-label" id="bitopro-usdc-rate-label">賣出價</span>
-        <span class="card-rate-val" id="bitopro-usdc-rate">--</span>
-        <span class="card-rate-unit" id="bitopro-usdc-rate-unit">TWD</span>
-        <div id="bitopro-usdc-rate-skel" class="skel skel-lg" style="margin-left:auto;"></div>
-      </div>
-      <div class="fee-toggle-wrap">
-        <div class="fee-info">
-          <span class="fee-label">手續費</span>
-          <span class="fee-val" id="bitopro-usdc-fee-display">0.20%</span>
-        </div>
-        <div class="fee-toggle">
-          <button class="fee-btn active" id="bitopro-usdc-btn-market" onclick="setFeeMode('bitopro-usdc','market')">市價</button>
-          <button class="fee-btn" id="bitopro-usdc-btn-limit" onclick="setFeeMode('bitopro-usdc','limit')">限價</button>
-          <button class="fee-btn" id="bitopro-usdc-btn-custom" onclick="setFeeMode('bitopro-usdc','custom')">自訂</button>
-        </div>
-        <div class="custom-fee-row" id="bitopro-usdc-custom-row">
-          <input type="number" id="bitopro-usdc-custom-fee" class="custom-fee-input" placeholder="輸入手續費%" step="0.01" value="0.20" oninput="updateCustomFee('bitopro-usdc')" onchange="updateCustomFee('bitopro-usdc')">
-          <span class="custom-fee-pct">%</span>
-        </div>
-      </div>
-      <div class="divider"></div>
-      <div class="result-label" id="bitopro-usdc-result-label">費後收到</div>
-      <div class="result-usdt loading" id="bitopro-usdc">---</div>
-      <div class="result-unit" id="bitopro-usdc-result-unit">USDC</div>
-      <div class="result-fee-note" id="bitopro-usdc-fee-note">手續費計算中...</div>
-      <div class="result-diff" id="bitopro-usdc-diff"></div>
-      <div class="card-footer">
-        <span class="card-status">
-          <span class="status-dot searching" id="bitopro-usdc-dot"></span>
-          <span id="bitopro-usdc-status">載入中</span>
-        </span>
-      </div>
-    </div>
-
-    <div class="ex-card" id="card-hoya-usdc">
-      <div class="card-header">
-        <div class="card-name">HOYA BIT</div>
-        <div class="card-pair">USDC/TWD</div>
-      </div>
-      <div class="card-rate-row">
-        <span class="card-rate-label" id="hoya-usdc-rate-label">賣出價</span>
-        <span class="card-rate-val" id="hoya-usdc-rate">--</span>
-        <span class="card-rate-unit" id="hoya-usdc-rate-unit">TWD</span>
-        <div id="hoya-usdc-rate-skel" class="skel skel-lg" style="margin-left:auto;"></div>
-      </div>
-      <div class="fee-toggle-wrap">
-        <div class="fee-info">
-          <span class="fee-label">手續費</span>
-          <span class="fee-val" id="hoya-usdc-fee-display">0.40%</span>
-        </div>
-        <div class="fee-toggle">
-          <button class="fee-btn active" id="hoya-usdc-btn-market" onclick="setFeeMode('hoya-usdc','market')">預設 0.4%</button>
-          <button class="fee-btn" id="hoya-usdc-btn-custom" onclick="setFeeMode('hoya-usdc','custom')">自訂</button>
-        </div>
-        <div class="custom-fee-row" id="hoya-usdc-custom-row">
-          <input type="number" id="hoya-usdc-custom-fee" class="custom-fee-input" placeholder="0.1~0.5%" step="0.01" value="0.40" oninput="updateCustomFee('hoya-usdc')" onchange="updateCustomFee('hoya-usdc')">
-          <span class="custom-fee-pct">%</span>
-        </div>
-      </div>
-      <div class="divider"></div>
-      <div class="result-label" id="hoya-usdc-result-label">費後收到</div>
-      <div class="result-usdt loading" id="hoya-usdc">---</div>
-      <div class="result-unit" id="hoya-usdc-result-unit">USDC</div>
-      <div class="result-fee-note" id="hoya-usdc-fee-note">手續費計算中...</div>
-      <div class="result-diff" id="hoya-usdc-diff"></div>
-      <div class="card-footer">
-        <span class="card-status">
-          <span class="status-dot searching" id="hoya-usdc-dot"></span>
-          <span id="hoya-usdc-status">載入中</span>
-        </span>
-      </div>
-    </div>
+  <!-- 提領手續費排名 -->
+  <div class="section-title">⛓️ 提領鏈上手續費排名（越低越好）<span id="withdraw-fee-updated"></span></div>
+  <div class="wf-grid">
+    <div class="summary show"><div class="summary-title">USDT 提領手續費</div><div id="wf-usdt">載入中...</div></div>
+    <div class="summary show"><div class="summary-title">USDC 提領手續費</div><div id="wf-usdc">載入中...</div></div>
   </div>
 
-  <div class="section-title" id="withdraw-fee-section-title">⛓️ 提領鏈上手續費排名（越低越好）</div>
-  <div class="wf-grid" id="withdraw-fee-grid">
-    <div class="summary" style="margin-bottom:0;"><div class="summary-title">USDT 提領手續費</div><div id="wf-usdt">載入中...</div></div>
-    <div class="summary" style="margin-bottom:0;"><div class="summary-title">USDC 提領手續費</div><div id="wf-usdc">載入中...</div></div>
-  </div>
-
+  <!-- 銀行卡片（由 app.js 依設定產生） -->
   <div class="section-title" id="bank-section-title">🏦 USD 銀行匯率</div>
-  <div class="cards-grid">
-    <div class="ex-card" id="card-linebank">
-      <div class="card-header">
-        <div class="card-name">連線銀行</div>
-        <div class="card-pair">USD/TWD</div>
-      </div>
-      <div class="card-rate-row">
-        <span class="card-rate-label" id="linebank-rate-label">銀行賣出</span>
-        <span class="card-rate-val" id="linebank-rate">--</span>
-        <span class="card-rate-unit" id="linebank-rate-unit">TWD</span>
-        <div id="linebank-rate-skel" class="skel skel-lg" style="margin-left:auto;"></div>
-      </div>
-      
-      <div style="margin: 0.8rem 0; padding: 0.8rem; background: var(--surface2); border-radius: 8px;">
-        <div style="font-size: 10px; color: var(--muted); margin-bottom: 6px;">電匯費用</div>
-        <input type="number" id="linebank-fee-twd" class="custom-fee-input" placeholder="TWD費用" style="width: 100%; margin-bottom: 6px;" value="300" oninput="onBankFeeManualInput('linebank')" onchange="onBankFeeManualInput('linebank')">
-        <input type="number" id="linebank-fee-usd" class="custom-fee-input" placeholder="USD費用" style="width: 100%; margin-bottom: 6px;" oninput="onBankFeeManualInput('linebank')" onchange="onBankFeeManualInput('linebank')">
-        <div style="font-size: 9px; color: var(--muted);">輸入其中一項即可</div>
-      </div>
-      
-      <div class="divider"></div>
-      <div class="result-label" id="linebank-result-label">換得 USD</div>
-      <div class="result-usdt loading" id="linebank-usd">---</div>
-      <div class="result-unit" id="linebank-result-unit">USD（扣除費用後）</div>
-      <div class="result-fee-note" id="linebank-fee-note"></div>
-      <div class="result-diff" id="linebank-diff"></div>
-      <div class="card-footer">
-        <span class="card-status">
-          <span class="status-dot searching" id="linebank-dot"></span>
-          <span id="linebank-status">載入中</span>
-        </span>
-      </div>
-    </div>
-
-    <div class="ex-card" id="card-nextbank">
-      <div class="card-header">
-        <div class="card-name">將來銀行</div>
-        <div class="card-pair">USD/TWD</div>
-      </div>
-      <div class="card-rate-row">
-        <span class="card-rate-label" id="nextbank-rate-label">銀行賣出</span>
-        <span class="card-rate-val" id="nextbank-rate">--</span>
-        <span class="card-rate-unit" id="nextbank-rate-unit">TWD</span>
-        <div id="nextbank-rate-skel" class="skel skel-lg" style="margin-left:auto;"></div>
-      </div>
-      
-      <div style="margin: 0.8rem 0; padding: 0.8rem; background: var(--surface2); border-radius: 8px;">
-        <div style="font-size: 10px; color: var(--muted); margin-bottom: 6px;">電匯費用</div>
-        <input type="number" id="nextbank-fee-twd" class="custom-fee-input" placeholder="TWD費用" style="width: 100%; margin-bottom: 6px;" oninput="onBankFeeManualInput('nextbank')" onchange="onBankFeeManualInput('nextbank')">
-        <input type="number" id="nextbank-fee-usd" class="custom-fee-input" placeholder="USD費用" style="width: 100%; margin-bottom: 6px;" value="15" oninput="onBankFeeManualInput('nextbank')" onchange="onBankFeeManualInput('nextbank')">
-        <div style="font-size: 9px; color: var(--muted);">輸入其中一項即可</div>
-      </div>
-      
-      <div class="divider"></div>
-      <div class="result-label" id="nextbank-result-label">換得 USD</div>
-      <div class="result-usdt loading" id="nextbank-usd">---</div>
-      <div class="result-unit" id="nextbank-result-unit">USD（扣除費用後）</div>
-      <div class="result-fee-note" id="nextbank-fee-note"></div>
-      <div class="result-diff" id="nextbank-diff"></div>
-      <div class="card-footer">
-        <span class="card-status">
-          <span class="status-dot searching" id="nextbank-dot"></span>
-          <span id="nextbank-status">載入中</span>
-        </span>
-      </div>
-    </div>
-
-    <!-- 國泰世華 -->
-    <div class="ex-card" id="card-cubank">
-      <div class="card-header">
-        <div class="card-name">國泰世華</div>
-        <div class="card-pair">USD/TWD (數位通路)</div>
-      </div>
-      <div class="card-rate-row">
-        <span class="card-rate-label" id="cubank-rate-label">銀行賣出</span>
-        <span class="card-rate-val" id="cubank-rate">--</span>
-        <span class="card-rate-unit" id="cubank-rate-unit">TWD</span>
-        <div id="cubank-rate-skel" class="skel skel-lg" style="margin-left:auto;"></div>
-      </div>
-      
-      <div style="margin: 0.8rem 0; padding: 0.8rem; background: var(--surface2); border-radius: 8px;">
-        <div style="font-size: 10px; color: var(--muted); margin-bottom: 6px;">電匯費用</div>
-        <input type="number" id="cubank-fee-twd" class="custom-fee-input" placeholder="TWD費用" style="width: 100%; margin-bottom: 6px;" value="500" oninput="onBankFeeManualInput('cubank')" onchange="onBankFeeManualInput('cubank')">
-        <input type="number" id="cubank-fee-usd" class="custom-fee-input" placeholder="USD費用" style="width: 100%; margin-bottom: 6px;" oninput="onBankFeeManualInput('cubank')" onchange="onBankFeeManualInput('cubank')">
-        <div style="font-size: 9px; color: var(--muted);">輸入其中一項即可</div>
-      </div>
-      
-      <div class="divider"></div>
-      <div class="result-label" id="cubank-result-label">換得 USD</div>
-      <div class="result-usdt loading" id="cubank-usd">---</div>
-      <div class="result-unit" id="cubank-result-unit">USD（扣除費用後）</div>
-      <div class="result-fee-note" id="cubank-fee-note"></div>
-      <div class="result-diff" id="cubank-diff"></div>
-      <div class="card-footer">
-        <span class="card-status">
-          <span class="status-dot searching" id="cubank-dot"></span>
-          <span id="cubank-status">載入中</span>
-        </span>
-      </div>
-    </div>
-
-    <!-- 永豐銀行 (大戶) -->
-    <div class="ex-card" id="card-sinopac">
-      <div class="card-header">
-        <div class="card-name">永豐銀行</div>
-        <div class="card-pair">USD/TWD (大戶速匯)</div>
-      </div>
-      <div class="card-rate-row">
-        <span class="card-rate-label" id="sinopac-rate-label">銀行賣出</span>
-        <span class="card-rate-val" id="sinopac-rate">--</span>
-        <span class="card-rate-unit" id="sinopac-rate-unit">TWD</span>
-        <div id="sinopac-rate-skel" class="skel skel-lg" style="margin-left:auto;"></div>
-      </div>
-      
-      <div style="margin: 0.8rem 0; padding: 0.8rem; background: var(--surface2); border-radius: 8px;">
-        <div style="font-size: 10px; color: var(--muted); margin-bottom: 6px;">電匯費用</div>
-        <input type="number" id="sinopac-fee-twd" class="custom-fee-input" placeholder="TWD費用" style="width: 100%; margin-bottom: 6px;" value="750" oninput="onBankFeeManualInput('sinopac')" onchange="onBankFeeManualInput('sinopac')">
-        <input type="number" id="sinopac-fee-usd" class="custom-fee-input" placeholder="USD費用" style="width: 100%; margin-bottom: 6px;" oninput="onBankFeeManualInput('sinopac')" onchange="onBankFeeManualInput('sinopac')">
-        <div style="font-size: 9px; color: var(--muted);">輸入其中一項即可</div>
-      </div>
-      
-      <div class="divider"></div>
-      <div class="result-label" id="sinopac-result-label">換得 USD</div>
-      <div class="result-usdt loading" id="sinopac-usd">---</div>
-      <div class="result-unit" id="sinopac-result-unit">USD（扣除費用後）</div>
-      <div class="result-fee-note" id="sinopac-fee-note"></div>
-      <div class="result-diff" id="sinopac-diff"></div>
-      <div class="card-footer">
-        <span class="card-status">
-          <span class="status-dot searching" id="sinopac-dot"></span>
-          <span id="sinopac-status">載入中</span>
-        </span>
-      </div>
-    </div>
-
-    <!-- 台新Richart -->
-    <div class="ex-card" id="card-richart">
-      <div class="card-header">
-        <div class="card-name">台新Richart</div>
-        <div class="card-pair">USD/TWD (Richart優惠)</div>
-      </div>
-      <div class="card-rate-row">
-        <span class="card-rate-label" id="richart-rate-label">銀行賣出</span>
-        <span class="card-rate-val" id="richart-rate">--</span>
-        <span class="card-rate-unit" id="richart-rate-unit">TWD</span>
-        <div id="richart-rate-skel" class="skel skel-lg" style="margin-left:auto;"></div>
-      </div>
-      
-      <div style="margin: 0.8rem 0; padding: 0.8rem; background: var(--surface2); border-radius: 8px;">
-        <div style="font-size: 10px; color: var(--muted); margin-bottom: 6px;">電匯費用</div>
-        <input type="number" id="richart-fee-twd" class="custom-fee-input" placeholder="TWD費用" style="width: 100%; margin-bottom: 6px;" oninput="onBankFeeManualInput('richart')" onchange="onBankFeeManualInput('richart')">
-        <input type="number" id="richart-fee-usd" class="custom-fee-input" placeholder="USD費用" style="width: 100%; margin-bottom: 6px;" oninput="onBankFeeManualInput('richart')" onchange="onBankFeeManualInput('richart')">
-        <input type="number" id="richart-fee-percent" class="custom-fee-input" placeholder="費率%" style="width: 100%; margin-bottom: 6px;" value="2.5" oninput="onBankFeeManualInput('richart')" onchange="onBankFeeManualInput('richart')">
-        <div style="font-size: 9px; color: var(--muted);">預設匯其他國家 2.5%（可改TWD/USD金額）</div>
-      </div>
-      
-      <div class="divider"></div>
-      <div class="result-label" id="richart-result-label">換得 USD</div>
-      <div class="result-usdt loading" id="richart-usd">---</div>
-      <div class="result-unit" id="richart-result-unit">USD（扣除費用後）</div>
-      <div class="result-fee-note" id="richart-fee-note"></div>
-      <div class="result-diff" id="richart-diff"></div>
-      <div class="card-footer">
-        <span class="card-status">
-          <span class="status-dot searching" id="richart-dot"></span>
-          <span id="richart-status">載入中</span>
-        </span>
-      </div>
-    </div>
-
-    <!-- 中國信託 -->
-    <div class="ex-card" id="card-ctbc">
-      <div class="card-header">
-        <div class="card-name">中國信託</div>
-        <div class="card-pair">USD/TWD (網銀標準)</div>
-      </div>
-      <div class="card-rate-row">
-        <span class="card-rate-label" id="ctbc-rate-label">銀行賣出</span>
-        <span class="card-rate-val" id="ctbc-rate">--</span>
-        <span class="card-rate-unit" id="ctbc-rate-unit">TWD</span>
-        <div id="ctbc-rate-skel" class="skel skel-lg" style="margin-left:auto;"></div>
-      </div>
-      <div style="margin: 0.8rem 0; padding: 0.8rem; background: var(--surface2); border-radius: 8px;">
-        <div style="font-size: 10px; color: var(--muted); margin-bottom: 6px;">電匯費用（網銀標準自動級距）</div>
-        <input type="number" id="ctbc-fee-twd" class="custom-fee-input" placeholder="TWD費用" style="width: 100%; margin-bottom: 6px;" value="600" oninput="onBankFeeManualInput('ctbc','twd')" onchange="onBankFeeManualInput('ctbc','twd')">
-        <input type="number" id="ctbc-fee-usd" class="custom-fee-input" placeholder="USD費用" style="width: 100%; margin-bottom: 6px;" oninput="onBankFeeManualInput('ctbc','usd')" onchange="onBankFeeManualInput('ctbc','usd')">
-        <div style="font-size: 9px; color: var(--muted);">依金額自動套用 600~900 TWD，可手動覆寫</div>
-      </div>
-      <div class="divider"></div>
-      <div class="result-label" id="ctbc-result-label">換得 USD</div>
-      <div class="result-usdt loading" id="ctbc-usd">---</div>
-      <div class="result-unit" id="ctbc-result-unit">USD（扣除費用後）</div>
-      <div class="result-fee-note" id="ctbc-fee-note"></div>
-      <div class="result-diff" id="ctbc-diff"></div>
-      <div class="card-footer">
-        <span class="card-status">
-          <span class="status-dot searching" id="ctbc-dot"></span>
-          <span id="ctbc-status">載入中</span>
-        </span>
-      </div>
-    </div>
-
-    <!-- 臺灣銀行 -->
-    <div class="ex-card" id="card-bot">
-      <div class="card-header">
-        <div class="card-name">臺灣銀行</div>
-        <div class="card-pair">USD/TWD (網銀標準)</div>
-      </div>
-      <div class="card-rate-row">
-        <span class="card-rate-label" id="bot-rate-label">銀行賣出</span>
-        <span class="card-rate-val" id="bot-rate">--</span>
-        <span class="card-rate-unit" id="bot-rate-unit">TWD</span>
-        <div id="bot-rate-skel" class="skel skel-lg" style="margin-left:auto;"></div>
-      </div>
-      <div style="margin: 0.8rem 0; padding: 0.8rem; background: var(--surface2); border-radius: 8px;">
-        <div style="font-size: 10px; color: var(--muted); margin-bottom: 6px;">電匯費用（0.05% + 郵電300）</div>
-        <input type="number" id="bot-fee-twd" class="custom-fee-input" placeholder="TWD費用" style="width: 100%; margin-bottom: 6px;" value="420" oninput="onBankFeeManualInput('bot','twd')" onchange="onBankFeeManualInput('bot','twd')">
-        <input type="number" id="bot-fee-usd" class="custom-fee-input" placeholder="USD費用" style="width: 100%; margin-bottom: 6px;" oninput="onBankFeeManualInput('bot','usd')" onchange="onBankFeeManualInput('bot','usd')">
-        <div style="font-size: 9px; color: var(--muted);">匯費0.05%(120~800)+郵電300，可手動覆寫</div>
-      </div>
-      <div class="divider"></div>
-      <div class="result-label" id="bot-result-label">換得 USD</div>
-      <div class="result-usdt loading" id="bot-usd">---</div>
-      <div class="result-unit" id="bot-result-unit">USD（扣除費用後）</div>
-      <div class="result-fee-note" id="bot-fee-note"></div>
-      <div class="result-diff" id="bot-diff"></div>
-      <div class="card-footer">
-        <span class="card-status">
-          <span class="status-dot searching" id="bot-dot"></span>
-          <span id="bot-status">載入中</span>
-        </span>
-      </div>
-    </div>
-
-    <!-- 玉山銀行 -->
-    <div class="ex-card" id="card-esun">
-      <div class="card-header">
-        <div class="card-name">玉山銀行</div>
-        <div class="card-pair">USD/TWD (網銀標準)</div>
-      </div>
-      <div class="card-rate-row">
-        <span class="card-rate-label" id="esun-rate-label">銀行賣出</span>
-        <span class="card-rate-val" id="esun-rate">--</span>
-        <span class="card-rate-unit" id="esun-rate-unit">TWD</span>
-        <div id="esun-rate-skel" class="skel skel-lg" style="margin-left:auto;"></div>
-      </div>
-      <div style="margin: 0.8rem 0; padding: 0.8rem; background: var(--surface2); border-radius: 8px;">
-        <div style="font-size: 10px; color: var(--muted); margin-bottom: 6px;">電匯費用（0.05% + 郵電300）</div>
-        <input type="number" id="esun-fee-twd" class="custom-fee-input" placeholder="TWD費用" style="width: 100%; margin-bottom: 6px;" value="400" oninput="onBankFeeManualInput('esun','twd')" onchange="onBankFeeManualInput('esun','twd')">
-        <input type="number" id="esun-fee-usd" class="custom-fee-input" placeholder="USD費用" style="width: 100%; margin-bottom: 6px;" oninput="onBankFeeManualInput('esun','usd')" onchange="onBankFeeManualInput('esun','usd')">
-        <div style="font-size: 9px; color: var(--muted);">匯費0.05%(100~800)+郵電300，可手動覆寫</div>
-      </div>
-      <div class="divider"></div>
-      <div class="result-label" id="esun-result-label">換得 USD</div>
-      <div class="result-usdt loading" id="esun-usd">---</div>
-      <div class="result-unit" id="esun-result-unit">USD（扣除費用後）</div>
-      <div class="result-fee-note" id="esun-fee-note"></div>
-      <div class="result-diff" id="esun-diff"></div>
-      <div class="card-footer">
-        <span class="card-status">
-          <span class="status-dot searching" id="esun-dot"></span>
-          <span id="esun-status">載入中</span>
-        </span>
-      </div>
-    </div>
-
-    <!-- 星展銀行 -->
-    <div class="ex-card" id="card-dbs">
-      <div class="card-header">
-        <div class="card-name">星展銀行</div>
-        <div class="card-pair">USD/TWD (網銀標準)</div>
-      </div>
-      <div class="card-rate-row">
-        <span class="card-rate-label" id="dbs-rate-label">銀行賣出</span>
-        <span class="card-rate-val" id="dbs-rate">--</span>
-        <span class="card-rate-unit" id="dbs-rate-unit">TWD</span>
-        <div id="dbs-rate-skel" class="skel skel-lg" style="margin-left:auto;"></div>
-      </div>
-      <div style="margin: 0.8rem 0; padding: 0.8rem; background: var(--surface2); border-radius: 8px;">
-        <div style="font-size: 10px; color: var(--muted); margin-bottom: 6px;">電匯費用（0.05% + 郵電300）</div>
-        <input type="number" id="dbs-fee-twd" class="custom-fee-input" placeholder="TWD費用" style="width: 100%; margin-bottom: 6px;" value="400" oninput="onBankFeeManualInput('dbs','twd')" onchange="onBankFeeManualInput('dbs','twd')">
-        <input type="number" id="dbs-fee-usd" class="custom-fee-input" placeholder="USD費用" style="width: 100%; margin-bottom: 6px;" oninput="onBankFeeManualInput('dbs','usd')" onchange="onBankFeeManualInput('dbs','usd')">
-        <div style="font-size: 9px; color: var(--muted);">標準0.05%(100~800)+300；DBS Remit可改0</div>
-      </div>
-      <div class="divider"></div>
-      <div class="result-label" id="dbs-result-label">換得 USD</div>
-      <div class="result-usdt loading" id="dbs-usd">---</div>
-      <div class="result-unit" id="dbs-result-unit">USD（扣除費用後）</div>
-      <div class="result-fee-note" id="dbs-fee-note"></div>
-      <div class="result-diff" id="dbs-diff"></div>
-      <div class="card-footer">
-        <span class="card-status">
-          <span class="status-dot searching" id="dbs-dot"></span>
-          <span id="dbs-status">載入中</span>
-        </span>
-      </div>
-    </div>
-
-    <!-- 匯豐銀行 -->
-    <div class="ex-card" id="card-hsbc">
-      <div class="card-header">
-        <div class="card-name">匯豐銀行</div>
-        <div class="card-pair">USD/TWD (網銀標準)</div>
-      </div>
-      <div class="card-rate-row">
-        <span class="card-rate-label" id="hsbc-rate-label">銀行賣出</span>
-        <span class="card-rate-val" id="hsbc-rate">--</span>
-        <span class="card-rate-unit" id="hsbc-rate-unit">TWD</span>
-        <div id="hsbc-rate-skel" class="skel skel-lg" style="margin-left:auto;"></div>
-      </div>
-      <div style="margin: 0.8rem 0; padding: 0.8rem; background: var(--surface2); border-radius: 8px;">
-        <div style="font-size: 10px; color: var(--muted); margin-bottom: 6px;">電匯費用（一般帳戶標準）</div>
-        <input type="number" id="hsbc-fee-twd" class="custom-fee-input" placeholder="TWD費用" style="width: 100%; margin-bottom: 6px;" value="600" oninput="onBankFeeManualInput('hsbc','twd')" onchange="onBankFeeManualInput('hsbc','twd')">
-        <input type="number" id="hsbc-fee-usd" class="custom-fee-input" placeholder="USD費用" style="width: 100%; margin-bottom: 6px;" oninput="onBankFeeManualInput('hsbc','usd')" onchange="onBankFeeManualInput('hsbc','usd')">
-        <div style="font-size: 9px; color: var(--muted);">一般600／運籌500／卓越400，可手動覆寫</div>
-      </div>
-      <div class="divider"></div>
-      <div class="result-label" id="hsbc-result-label">換得 USD</div>
-      <div class="result-usdt loading" id="hsbc-usd">---</div>
-      <div class="result-unit" id="hsbc-result-unit">USD（扣除費用後）</div>
-      <div class="result-fee-note" id="hsbc-fee-note"></div>
-      <div class="result-diff" id="hsbc-diff"></div>
-      <div class="card-footer">
-        <span class="card-status">
-          <span class="status-dot searching" id="hsbc-dot"></span>
-          <span id="hsbc-status">載入中</span>
-        </span>
-      </div>
-    </div>
-  </div>
+  <div class="cards-grid" id="cards-bank"></div>
 
   <div class="note-box">
-    <strong>說明：</strong>匯率使用各平台最新即時價格。買入模式顯示賣出價；賣出模式顯示買入價。<br>
-    <strong>限價</strong>單需掛單等待成交，<strong>市價</strong>單即時成交但費率較高。<strong>閃兌</strong>為零手續費交易。<br>
+    <strong>說明：</strong>匯率使用各平台最新即時價格（交易所為最後成交價）。<br>
+    <strong>限價</strong>單需掛單等待成交，<strong>市價</strong>單即時成交但費率較高。<br>
     <strong>交易所費率：</strong>MAX 預設 0.16%（市價）、BitoPro 幣託預設 0.20%（市價）、HOYABIT 預設 0.4%（官方 0.1%~0.5%，可自訂）。<br>
+    <strong>提領：</strong>買入模式下，交易所淨額會再扣所選提領鏈的手續費（預設自動選最低）。<br>
+    <strong>溢價與成本：</strong>以各銀行 USD 中價的中位數為美元參考價，USDT／USDC 視為 1 USD。<br>
     <strong>銀行電匯預設：</strong>TWD買入模式預設「匯出」費用；賣回TWD模式預設「匯入」費用。
   </div>
 
-  <!-- 最新電匯費用資訊區塊 -->
-  <div class="note-box" style="margin-top: 1.25rem; border-color: rgba(232, 255, 71, 0.25);">
-    <div style="font-size: 15px; font-weight: 500; color: var(--accent); margin-bottom: 1rem; display: flex; align-items: center; gap: 8px;">
-      <span>🌐</span> 最新銀行外幣電匯優惠資訊
-    </div>
-    
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem;">
-      <div style="background: var(--surface2); border: 1px solid var(--border2); border-radius: 10px; padding: 1.1rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
-          <strong style="color: #3dffa0; font-size: 14px;">連線銀行</strong>
-          <a href="https://www.linebank.com.tw/wealth-investment/promotions/10" target="_blank" rel="noopener noreferrer" style="font-family: var(--font-mono); font-size: 11px; color: var(--accent); text-decoration: none; border: 1px solid rgba(232,255,71,0.3); padding: 3px 10px; border-radius: 6px; background: rgba(232,255,71,0.05); transition: all 0.2s;">官方優惠 ↗</a>
-        </div>
-        <div style="font-size: 13px; line-height: 1.7; color: var(--text);">
-          • <strong>匯出至美國：</strong> 150 TWD<br>
-          • <strong>匯出至其他：</strong> 300 TWD<br>
-          • <strong>匯入費用：</strong> 50 TWD
-        </div>
+  <!-- 銀行外幣電匯優惠資訊 -->
+  <section class="note-box info-box">
+    <div class="info-title">🌐 最新銀行外幣電匯優惠資訊</div>
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-head"><strong class="info-name">連線銀行</strong>
+          <a class="info-link" href="https://www.linebank.com.tw/wealth-investment/promotions/10" target="_blank" rel="noopener noreferrer">官方優惠 ↗</a></div>
+        <ul class="info-body">
+          <li>• <strong>匯出至美國：</strong> 150 TWD</li>
+          <li>• <strong>匯出至其他：</strong> 300 TWD</li>
+          <li>• <strong>匯入費用：</strong> 50 TWD</li>
+        </ul>
       </div>
 
-      <div style="background: var(--surface2); border: 1px solid var(--border2); border-radius: 10px; padding: 1.1rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
-          <strong style="color: #3dffa0; font-size: 14px;">將來銀行</strong>
-          <a href="https://www.nextbank.com.tw/announcement/45c1e31fa40000000285cadc56793797/event1192" target="_blank" rel="noopener noreferrer" style="font-family: var(--font-mono); font-size: 11px; color: var(--accent); text-decoration: none; border: 1px solid rgba(232,255,71,0.3); padding: 3px 10px; border-radius: 6px; background: rgba(232,255,71,0.05); transition: all 0.2s;">官方優惠 ↗</a>
-        </div>
-        <div style="font-size: 13px; line-height: 1.7; color: var(--text);">
-          • <strong>匯出至美國：</strong> 5 USD<br>
-          • <strong>匯出至其他：</strong> 15 USD<br>
-          • <strong>匯入費用：</strong> 1 USD
-        </div>
+      <div class="info-card">
+        <div class="info-head"><strong class="info-name">將來銀行</strong>
+          <a class="info-link" href="https://www.nextbank.com.tw/announcement/45c1e31fa40000000285cadc56793797/event1192" target="_blank" rel="noopener noreferrer">官方優惠 ↗</a></div>
+        <ul class="info-body">
+          <li>• <strong>匯出至美國：</strong> 5 USD</li>
+          <li>• <strong>匯出至其他：</strong> 15 USD</li>
+          <li>• <strong>匯入費用：</strong> 1 USD</li>
+        </ul>
       </div>
 
-      <div style="background: var(--surface2); border: 1px solid var(--border2); border-radius: 10px; padding: 1.1rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
-          <strong style="color: #3dffa0; font-size: 14px;">國泰世華</strong>
-          <a href="https://www.cathaybk.com.tw/cathaybk/personal/about/news/charge-standard/foreigncurrency_remittance/" target="_blank" rel="noopener noreferrer" style="font-family: var(--font-mono); font-size: 11px; color: var(--accent); text-decoration: none; border: 1px solid rgba(232,255,71,0.3); padding: 3px 10px; border-radius: 6px; background: rgba(232,255,71,0.05); transition: all 0.2s;">官方費率 ↗</a>
-        </div>
-        <div style="font-size: 13px; line-height: 1.7; color: var(--text);">
-          • <strong>匯出：</strong> 500 TWD (美國/其他同價)<br>
-          • <strong>匯入：</strong> 200 TWD
-        </div>
+      <div class="info-card">
+        <div class="info-head"><strong class="info-name">國泰世華</strong>
+          <a class="info-link" href="https://www.cathaybk.com.tw/cathaybk/personal/about/news/charge-standard/foreigncurrency_remittance/" target="_blank" rel="noopener noreferrer">官方費率 ↗</a></div>
+        <ul class="info-body">
+          <li>• <strong>匯出：</strong> 500 TWD (美國/其他同價)</li>
+          <li>• <strong>匯入：</strong> 200 TWD</li>
+        </ul>
       </div>
 
-      <div style="background: var(--surface2); border: 1px solid var(--border2); border-radius: 10px; padding: 1.1rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
-          <strong style="color: #3dffa0; font-size: 14px;">永豐銀行</strong>
-          <a href="https://dawho.tw/about/remit/" target="_blank" rel="noopener noreferrer" style="font-family: var(--font-mono); font-size: 11px; color: var(--accent); text-decoration: none; border: 1px solid rgba(232,255,71,0.3); padding: 3px 10px; border-radius: 6px; background: rgba(232,255,71,0.05); transition: all 0.2s;">大戶速匯官網 ↗</a>
-        </div>
-        <div style="font-size: 11px; font-family: var(--font-mono); color: var(--muted); margin-bottom: 10px;">✨ 採用 DAWHO 大戶速匯優惠電匯價</div>
-        <div style="font-size: 13px; line-height: 1.7; color: var(--text);">
-          • <strong>匯出至美國：</strong> 130 TWD<br>
-          • <strong>匯出至其他：</strong> 750 TWD<br>
-          • <strong>匯入手續費：</strong> 200 TWD
-        </div>
+      <div class="info-card">
+        <div class="info-head"><strong class="info-name">永豐銀行</strong>
+          <a class="info-link" href="https://dawho.tw/about/remit/" target="_blank" rel="noopener noreferrer">大戶速匯官網 ↗</a></div>
+        <div class="info-sub">✨ 採用 DAWHO 大戶速匯優惠電匯價</div>
+        <ul class="info-body">
+          <li>• <strong>匯出至美國：</strong> 130 TWD</li>
+          <li>• <strong>匯出至其他：</strong> 750 TWD</li>
+          <li>• <strong>匯入手續費：</strong> 200 TWD</li>
+        </ul>
       </div>
 
-      <!-- 台新Richart -->
-      <div style="background: var(--surface2); border: 1px solid var(--border2); border-radius: 10px; padding: 1.1rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
-          <strong style="color: #3dffa0; font-size: 14px;">台新Richart</strong>
-          <a href="https://richart.tw/TSDIB_RichartWeb/discount/discount-details?discount=178" target="_blank" rel="noopener noreferrer" style="font-family: var(--font-mono); font-size: 11px; color: var(--accent); text-decoration: none; border: 1px solid rgba(232,255,71,0.3); padding: 3px 10px; border-radius: 6px; background: rgba(232,255,71,0.05); transition: all 0.2s;">Richart優惠活動 ↗</a>
-        </div>
-        <div style="font-size: 11px; font-family: var(--font-mono); color: var(--muted); margin-bottom: 10px;">✨ 採用 Richart 讓分優惠匯率 (減碼3分)</div>
-        <div style="font-size: 13px; line-height: 1.7; color: var(--text);">
-          • <strong>匯出至美國：</strong> 6 USD <span style="font-size: 11px; color: var(--muted);">(定額優惠)</span><br>
-          • <strong>匯出至其他：</strong> 2.5% <span style="font-size: 11px; color: var(--muted);">(預設顯示扣費金額)</span><br>
-          • <strong>外幣收款費：</strong> 0.05% <span style="font-size: 11px; color: var(--muted);">(最低 200 TWD)</span>
-        </div>
+      <div class="info-card">
+        <div class="info-head"><strong class="info-name">台新Richart</strong>
+          <a class="info-link" href="https://richart.tw/TSDIB_RichartWeb/discount/discount-details?discount=178" target="_blank" rel="noopener noreferrer">Richart優惠活動 ↗</a></div>
+        <div class="info-sub">✨ 採用 Richart 讓分優惠匯率 (減碼3分)</div>
+        <ul class="info-body">
+          <li>• <strong>匯出至美國：</strong> 6 USD <span class="info-muted">(定額優惠)</span></li>
+          <li>• <strong>匯出至其他：</strong> 2.5% <span class="info-muted">(預設顯示扣費金額)</span></li>
+          <li>• <strong>外幣收款費：</strong> 0.05% <span class="info-muted">(最低 200 TWD)</span></li>
+        </ul>
       </div>
 
-      <!-- 中國信託 -->
-      <div style="background: var(--surface2); border: 1px solid var(--border2); border-radius: 10px; padding: 1.1rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
-          <strong style="color: #3dffa0; font-size: 14px;">中國信託</strong>
-          <a href="https://www.ctbcbank.com/twrbo/zh_tw/dep_index/dep_fx/dep_fx_rate.html" target="_blank" rel="noopener noreferrer" style="font-family: var(--font-mono); font-size: 11px; color: var(--accent); text-decoration: none; border: 1px solid rgba(232,255,71,0.3); padding: 3px 10px; border-radius: 6px; background: rgba(232,255,71,0.05); transition: all 0.2s;">官方費率 ↗</a>
-        </div>
-        <div style="font-size: 11px; font-family: var(--font-mono); color: var(--muted); margin-bottom: 10px;">📋 網銀標準費率（依台幣金額級距）</div>
-        <div style="font-size: 13px; line-height: 1.7; color: var(--text);">
-          • <strong>匯出（美／其他同價）：</strong> ≤100萬 600 / ≤200萬 700 / ≤300萬 800 / &gt;300萬 900 TWD<br>
-          • <strong>全額到匯加發電文：</strong> 另收 150 TWD/通<br>
-          • <strong>匯入解款費：</strong> 400 TWD
-        </div>
+      <div class="info-card">
+        <div class="info-head"><strong class="info-name">中國信託</strong>
+          <a class="info-link" href="https://www.ctbcbank.com/twrbo/zh_tw/dep_index/dep_fx/dep_fx_rate.html" target="_blank" rel="noopener noreferrer">官方費率 ↗</a></div>
+        <div class="info-sub">📋 網銀標準費率（依台幣金額級距）</div>
+        <ul class="info-body">
+          <li>• <strong>匯出（美／其他同價）：</strong> ≤100萬 600 / ≤200萬 700 / ≤300萬 800 / &gt;300萬 900 TWD</li>
+          <li>• <strong>全額到匯加發電文：</strong> 另收 150 TWD/通</li>
+          <li>• <strong>匯入解款費：</strong> 400 TWD</li>
+        </ul>
       </div>
 
-      <!-- 臺灣銀行 -->
-      <div style="background: var(--surface2); border: 1px solid var(--border2); border-radius: 10px; padding: 1.1rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
-          <strong style="color: #3dffa0; font-size: 14px;">臺灣銀行</strong>
-          <a href="https://rate.bot.com.tw/xrt?Lang=zh-TW" target="_blank" rel="noopener noreferrer" style="font-family: var(--font-mono); font-size: 11px; color: var(--accent); text-decoration: none; border: 1px solid rgba(232,255,71,0.3); padding: 3px 10px; border-radius: 6px; background: rgba(232,255,71,0.05); transition: all 0.2s;">官方牌告 ↗</a>
-        </div>
-        <div style="font-size: 11px; font-family: var(--font-mono); color: var(--muted); margin-bottom: 10px;">📋 網銀標準費率（0.05% + 郵電費）</div>
-        <div style="font-size: 13px; line-height: 1.7; color: var(--text);">
-          • <strong>匯出（美／其他同價）：</strong> 0.05%（最低 120／最高 800）+ 郵電 300 TWD<br>
-          • <strong>匯入解款費：</strong> 0.05%（最低 200／最高 800 TWD）
-        </div>
+      <div class="info-card">
+        <div class="info-head"><strong class="info-name">臺灣銀行</strong>
+          <a class="info-link" href="https://rate.bot.com.tw/xrt?Lang=zh-TW" target="_blank" rel="noopener noreferrer">官方牌告 ↗</a></div>
+        <div class="info-sub">📋 網銀標準費率（0.05% + 郵電費）</div>
+        <ul class="info-body">
+          <li>• <strong>匯出（美／其他同價）：</strong> 0.05%（最低 120／最高 800）+ 郵電 300 TWD</li>
+          <li>• <strong>匯入解款費：</strong> 0.05%（最低 200／最高 800 TWD）</li>
+        </ul>
       </div>
 
-      <!-- 玉山銀行 -->
-      <div style="background: var(--surface2); border: 1px solid var(--border2); border-radius: 10px; padding: 1.1rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
-          <strong style="color: #3dffa0; font-size: 14px;">玉山銀行</strong>
-          <a href="https://www.esunbank.com/zh-tw/personal/deposit/rate/forex/foreign-exchange-rate" target="_blank" rel="noopener noreferrer" style="font-family: var(--font-mono); font-size: 11px; color: var(--accent); text-decoration: none; border: 1px solid rgba(232,255,71,0.3); padding: 3px 10px; border-radius: 6px; background: rgba(232,255,71,0.05); transition: all 0.2s;">官方牌告 ↗</a>
-        </div>
-        <div style="font-size: 11px; font-family: var(--font-mono); color: var(--muted); margin-bottom: 10px;">📋 網銀標準費率（一般郵電 300／全額到行 900）</div>
-        <div style="font-size: 13px; line-height: 1.7; color: var(--text);">
-          • <strong>匯出（美／其他同價）：</strong> 0.05%（最低 100／最高 800）+ 郵電 300 TWD<br>
-          • <strong>匯入解款費（網銀）：</strong> 0.05%（最低 100／最高 800 TWD）
-        </div>
+      <div class="info-card">
+        <div class="info-head"><strong class="info-name">玉山銀行</strong>
+          <a class="info-link" href="https://www.esunbank.com/zh-tw/personal/deposit/rate/forex/foreign-exchange-rate" target="_blank" rel="noopener noreferrer">官方牌告 ↗</a></div>
+        <div class="info-sub">📋 網銀標準費率（一般郵電 300／全額到行 900）</div>
+        <ul class="info-body">
+          <li>• <strong>匯出（美／其他同價）：</strong> 0.05%（最低 100／最高 800）+ 郵電 300 TWD</li>
+          <li>• <strong>匯入解款費（網銀）：</strong> 0.05%（最低 100／最高 800 TWD）</li>
+        </ul>
       </div>
 
-      <!-- 星展銀行 -->
-      <div style="background: var(--surface2); border: 1px solid var(--border2); border-radius: 10px; padding: 1.1rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
-          <strong style="color: #3dffa0; font-size: 14px;">星展銀行</strong>
-          <a href="https://www.dbs.com.tw/personal-zh/rates/foreign-exchange-rates.page" target="_blank" rel="noopener noreferrer" style="font-family: var(--font-mono); font-size: 11px; color: var(--accent); text-decoration: none; border: 1px solid rgba(232,255,71,0.3); padding: 3px 10px; border-radius: 6px; background: rgba(232,255,71,0.05); transition: all 0.2s;">官方牌告 ↗</a>
-        </div>
-        <div style="font-size: 11px; font-family: var(--font-mono); color: var(--muted); margin-bottom: 10px;">📋 一般網銀標準（符合 DBS Remit 可改 0）</div>
-        <div style="font-size: 13px; line-height: 1.7; color: var(--text);">
-          • <strong>匯出（美／其他同價）：</strong> 0.05%（最低 100／最高 800）+ 郵電 300 TWD<br>
-          • <strong>DBS Remit 跨國速匯：</strong> 指定國家／幣別享 0 手續費<br>
-          • <strong>匯入解款費：</strong> 200 TWD
-        </div>
+      <div class="info-card">
+        <div class="info-head"><strong class="info-name">星展銀行</strong>
+          <a class="info-link" href="https://www.dbs.com.tw/personal-zh/rates/foreign-exchange-rates.page" target="_blank" rel="noopener noreferrer">官方牌告 ↗</a></div>
+        <div class="info-sub">📋 一般網銀標準（符合 DBS Remit 可改 0）</div>
+        <ul class="info-body">
+          <li>• <strong>匯出（美／其他同價）：</strong> 0.05%（最低 100／最高 800）+ 郵電 300 TWD</li>
+          <li>• <strong>DBS Remit 跨國速匯：</strong> 指定國家／幣別享 0 手續費</li>
+          <li>• <strong>匯入解款費：</strong> 200 TWD</li>
+        </ul>
       </div>
 
-      <!-- 匯豐銀行 -->
-      <div style="background: var(--surface2); border: 1px solid var(--border2); border-radius: 10px; padding: 1.1rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
-          <strong style="color: #3dffa0; font-size: 14px;">匯豐銀行</strong>
-          <a href="https://www.hsbc.com.tw/" target="_blank" rel="noopener noreferrer" style="font-family: var(--font-mono); font-size: 11px; color: var(--accent); text-decoration: none; border: 1px solid rgba(232,255,71,0.3); padding: 3px 10px; border-radius: 6px; background: rgba(232,255,71,0.05); transition: all 0.2s;">官方網站 ↗</a>
-        </div>
-        <div style="font-size: 11px; font-family: var(--font-mono); color: var(--muted); margin-bottom: 10px;">📋 一般帳戶標準費率（依帳戶等級計收）</div>
-        <div style="font-size: 13px; line-height: 1.7; color: var(--text);">
-          • <strong>匯出（美／其他同價）：</strong> 一般 600 / 運籌 500 / 卓越 400 TWD<br>
-          • <strong>匯入解款費：</strong> 一般 600 / 運籌 500 / 卓越 400 TWD
-        </div>
+      <div class="info-card">
+        <div class="info-head"><strong class="info-name">匯豐銀行</strong>
+          <a class="info-link" href="https://www.hsbc.com.tw/" target="_blank" rel="noopener noreferrer">官方網站 ↗</a></div>
+        <div class="info-sub">📋 一般帳戶標準費率（依帳戶等級計收）</div>
+        <ul class="info-body">
+          <li>• <strong>匯出（美／其他同價）：</strong> 一般 600 / 運籌 500 / 卓越 400 TWD</li>
+          <li>• <strong>匯入解款費：</strong> 一般 600 / 運籌 500 / 卓越 400 TWD</li>
+        </ul>
       </div>
     </div>
-  </div>
+  </section>
 </div>
 
-<!-- 右下角 API 來源按鈕 -->
+<!-- 右下角 API 來源 -->
 <a href="/api/rates" target="_blank" rel="noopener noreferrer" class="api-source-link">
-  <span class="dot live"></span>
-  <span>📡 API 原始數據 ↗</span>
+  <span class="dot live"></span><span>📡 API 原始數據 ↗</span>
 </a>
 
-<script>
-const API_BASE = window.location.origin + '/api/rates';
-
-// 當前模式：'buy' = TWD 買入 USDT/USDC, 'sell' = USDT/USDC 賣回 TWD
-let currentMode = 'buy';
-
-const BANK_IDS = ['linebank', 'nextbank', 'cubank', 'sinopac', 'richart', 'ctbc', 'bot', 'esun', 'dbs', 'hsbc'];
-const DYNAMIC_FEE_BANKS = ['ctbc', 'bot', 'esun', 'dbs', 'hsbc'];
-const BANK_NAMES = {
-  linebank: '連線銀行',
-  nextbank: '將來銀行',
-  cubank: '國泰世華',
-  sinopac: '永豐銀行',
-  richart: '台新Richart',
-  ctbc: '中國信託',
-  bot: '臺灣銀行',
-  esun: '玉山銀行',
-  dbs: '星展銀行',
-  hsbc: '匯豐銀行'
-};
-
-const rates = { 
-  max: { sell: null, buy: null, usdc_sell: null, usdc_buy: null }, 
-  bitopro: { sell: null, buy: null, usdc_sell: null, usdc_buy: null }, 
-  hoya: { sell: null, buy: null, usdc_sell: null, usdc_buy: null },
-  linebank: { sell: null, buy: null },
-  nextbank: { sell: null, buy: null },
-  cubank: { sell: null, buy: null },
-  sinopac: { sell: null, buy: null },
-  richart: { sell: null, buy: null },
-  ctbc: { sell: null, buy: null },
-  bot: { sell: null, buy: null },
-  esun: { sell: null, buy: null },
-  dbs: { sell: null, buy: null },
-  hsbc: { sell: null, buy: null }
-};
-
-function clampFee(val, minVal, maxVal) {
-  return Math.min(maxVal, Math.max(minVal, val));
-}
-
-// 計算各銀行網銀牌告標準手續費（支援依台幣金額動態計算級距／0.05%上下限＋郵電費）
-function getStandardBankFee(id, mode, region, amount, rate) {
-  const twdBase = mode === 'buy' ? amount : (rate ? amount * rate : 0);
-  if (mode === 'buy') {
-    switch (id) {
-      case 'ctbc': {
-        let fee = 600;
-        let tier = '≤100萬';
-        if (twdBase > 3000000) { fee = 900; tier = '>300萬'; }
-        else if (twdBase > 2000000) { fee = 800; tier = '200~300萬'; }
-        else if (twdBase > 1000000) { fee = 700; tier = '100~200萬'; }
-        return { twd: fee, usd: 0, detail: `網銀級距(${tier})：${formatCurrency(fee, 0)} TWD` };
-      }
-      case 'bot': {
-        const wireFee = Math.round(clampFee(twdBase * 0.0005, 120, 800));
-        const cable = 300;
-        return { twd: wireFee + cable, usd: 0, detail: `匯費0.05%(${wireFee}) + 郵電(${cable}) = ${formatCurrency(wireFee + cable, 0)} TWD` };
-      }
-      case 'esun': {
-        const wireFee = Math.round(clampFee(twdBase * 0.0005, 100, 800));
-        const cable = 300;
-        return { twd: wireFee + cable, usd: 0, detail: `匯費0.05%(${wireFee}) + 郵電(${cable}) = ${formatCurrency(wireFee + cable, 0)} TWD` };
-      }
-      case 'dbs': {
-        const wireFee = Math.round(clampFee(twdBase * 0.0005, 100, 800));
-        const cable = 300;
-        return { twd: wireFee + cable, usd: 0, detail: `標準0.05%(${wireFee}) + 郵電(${cable}) = ${formatCurrency(wireFee + cable, 0)} TWD` };
-      }
-      case 'hsbc':
-        return { twd: 600, usd: 0, detail: '一般帳戶標準：600 TWD' };
-      default:
-        return null;
-    }
-  } else {
-    switch (id) {
-      case 'ctbc':
-        return { twd: 400, usd: 0, detail: '匯入解款費：400 TWD' };
-      case 'bot': {
-        const fee = Math.round(clampFee(twdBase * 0.0005, 200, 800));
-        return { twd: fee, usd: 0, detail: `匯入解款0.05%：${formatCurrency(fee, 0)} TWD` };
-      }
-      case 'esun': {
-        const fee = Math.round(clampFee(twdBase * 0.0005, 100, 800));
-        return { twd: fee, usd: 0, detail: `網銀解款0.05%：${formatCurrency(fee, 0)} TWD` };
-      }
-      case 'dbs':
-        return { twd: 200, usd: 0, detail: '匯入解款費：200 TWD' };
-      case 'hsbc':
-        return { twd: 600, usd: 0, detail: '一般帳戶解款費：600 TWD' };
-      default:
-        return null;
-    }
-  }
-}
-
-function resetBankManualFlags() {
-  BANK_IDS.forEach(id => {
-    const twdEl = document.getElementById(id + '-fee-twd');
-    const usdEl = document.getElementById(id + '-fee-usd');
-    if (twdEl) delete twdEl.dataset.userEdited;
-    if (usdEl) delete usdEl.dataset.userEdited;
-  });
-}
-
-function onBankFeeManualInput(id, changedField) {
-  const twdEl = document.getElementById(id + '-fee-twd');
-  const usdEl = document.getElementById(id + '-fee-usd');
-  if (twdEl) twdEl.dataset.userEdited = '1';
-  if (usdEl) usdEl.dataset.userEdited = '1';
-  if (DYNAMIC_FEE_BANKS.includes(id)) {
-    if (changedField === 'usd' && usdEl && usdEl.value !== '' && twdEl) {
-      twdEl.value = '';
-    } else if (changedField === 'twd' && twdEl && twdEl.value !== '' && usdEl) {
-      usdEl.value = '';
-    }
-  }
-  calcBank();
-  updateBestBank();
-  updateSummary();
-}
-
-function syncDynamicBankFees() {
-  const amount = getInputAmount();
-  DYNAMIC_FEE_BANKS.forEach(id => {
-    const twdEl = document.getElementById(id + '-fee-twd');
-    const usdEl = document.getElementById(id + '-fee-usd');
-    if (!twdEl || twdEl.dataset.userEdited === '1' || (usdEl && usdEl.dataset.userEdited === '1')) return;
-    const rateData = rates[id];
-    const rate = rateData ? (currentMode === 'buy' ? rateData.sell : rateData.buy) : null;
-    const std = getStandardBankFee(id, currentMode, currentBankRegion, amount, rate);
-    if (std) {
-      twdEl.value = String(std.twd);
-      if (usdEl) usdEl.value = '';
-    }
-  });
-}
-
-const feeConfig = {
-  max: { mode: 'market', market: 0.16, limit: 0.08, custom: 0.16 },
-  bitopro: { mode: 'market', market: 0.20, limit: 0.10, custom: 0.20 },
-  hoya: { mode: 'market', market: 0.40, limit: 0.40, custom: 0.40 },  // HOYABIT 0.1%~0.5%，實測約 0.4%
-  'max-usdc': { mode: 'market', market: 0.16, limit: 0.08, custom: 0.16 },
-  'bitopro-usdc': { mode: 'market', market: 0.20, limit: 0.10, custom: 0.20 },
-  'hoya-usdc': { mode: 'market', market: 0.40, limit: 0.40, custom: 0.40 }
-};
-
-// 當前地區預設：'other' = 匯至其他國家, 'usa' = 匯至美國
-let currentBankRegion = 'other';
-
-function switchBankRegion(region) {
-  currentBankRegion = region;
-  const usaBtn = document.getElementById('btn-region-usa'); if (usaBtn) usaBtn.classList.toggle('active', region === 'usa');
-  const otherBtn = document.getElementById('btn-region-other'); if (otherBtn) otherBtn.classList.toggle('active', region === 'other');
-  
-  if (currentMode === 'buy') {
-    applyBankPresets(region);
-  }
-}
-
-function applyBankPresets(region) {
-  resetBankManualFlags();
-  if (region === 'usa') {
-    // 🇺🇸 美國模式
-    document.getElementById('linebank-fee-twd').value = '150';
-    document.getElementById('linebank-fee-usd').value = '';
-    
-    document.getElementById('nextbank-fee-twd').value = '';
-    document.getElementById('nextbank-fee-usd').value = '5';
-    
-    document.getElementById('cubank-fee-twd').value = '500';
-    document.getElementById('cubank-fee-usd').value = '';
-    
-    document.getElementById('sinopac-fee-twd').value = '130';
-    document.getElementById('sinopac-fee-usd').value = '';
-    
-    const rFeePct = document.getElementById('richart-fee-percent'); if (rFeePct) rFeePct.value = '';
-    const rFeeTwd = document.getElementById('richart-fee-twd'); if (rFeeTwd) rFeeTwd.value = '';
-    const rFeeUsd = document.getElementById('richart-fee-usd'); if (rFeeUsd) rFeeUsd.value = '6';
-  } else {
-    // 🌐 其他國家模式 (預設)
-    document.getElementById('linebank-fee-twd').value = '300';
-    document.getElementById('linebank-fee-usd').value = '';
-    
-    document.getElementById('nextbank-fee-twd').value = '';
-    document.getElementById('nextbank-fee-usd').value = '15';
-    
-    document.getElementById('cubank-fee-twd').value = '500';
-    document.getElementById('cubank-fee-usd').value = '';
-    
-    document.getElementById('sinopac-fee-twd').value = '750';
-    document.getElementById('sinopac-fee-usd').value = '';
-    
-    const rFeePct = document.getElementById('richart-fee-percent'); if (rFeePct) rFeePct.value = '2.5';
-    const rFeeTwd = document.getElementById('richart-fee-twd'); if (rFeeTwd) rFeeTwd.value = '';
-    const rFeeUsd = document.getElementById('richart-fee-usd'); if (rFeeUsd) rFeeUsd.value = '';
-  }
-
-  // 匯豐（一般帳戶美國/其他同價）與動態標準費率銀行（中信、台銀、玉山、星展）
-  const hsbcTwd = document.getElementById('hsbc-fee-twd'); if (hsbcTwd) hsbcTwd.value = '600';
-  const hsbcUsd = document.getElementById('hsbc-fee-usd'); if (hsbcUsd) hsbcUsd.value = '';
-  syncDynamicBankFees();
-  
-  calcBank();
-  updateBestBank();
-  updateSummary();
-}
-
-// 切換模式
-function switchMode(mode) {
-  currentMode = mode;
-  
-  // 更新按鈕樣式
-  document.getElementById('btn-buy-mode').classList.toggle('active', mode === 'buy');
-  document.getElementById('btn-sell-mode').classList.toggle('active', mode === 'sell');
-  
-  const regionToggle = document.getElementById('bank-region-toggle');
-  
-  // 設定銀行預設電匯費用
-  if (mode === 'buy') {
-    if (regionToggle) regionToggle.style.display = 'flex';
-    applyBankPresets(currentBankRegion);
-
-    document.getElementById('mode-title').textContent = 'TWD';
-    document.getElementById('mode-subtitle').textContent = '實時匯率 · 手續費計算 · 最佳價格';
-    document.getElementById('input-label').textContent = '💰 輸入台幣金額';
-    document.getElementById('input-currency-badge').textContent = 'TWD';
-    document.getElementById('twdInput').placeholder = '輸入金額';
-    document.getElementById('twd-presets').style.display = 'flex';
-    document.getElementById('usdt-presets').style.display = 'none';
-    
-    document.getElementById('usdt-section-title').textContent = '📊 USDT 到價匯率';
-    document.getElementById('usdc-section-title').textContent = '📊 USDC 到價匯率';
-    document.getElementById('bank-section-title').textContent = '🏦 USD 銀行匯率';
-    
-    // 更新卡片標題
-    updateCardTitles('buy');
-  } else {
-    if (regionToggle) regionToggle.style.display = 'none';
-    
-    // 賣出模式：匯入費用
-    resetBankManualFlags();
-    document.getElementById('linebank-fee-twd').value = '50';
-    document.getElementById('linebank-fee-usd').value = '';
-    document.getElementById('nextbank-fee-twd').value = '';
-    document.getElementById('nextbank-fee-usd').value = '1';
-    document.getElementById('cubank-fee-twd').value = '200';
-    document.getElementById('cubank-fee-usd').value = '';
-    document.getElementById('sinopac-fee-twd').value = '200';
-    document.getElementById('sinopac-fee-usd').value = '';
-    const rFeePct2 = document.getElementById('richart-fee-percent'); if (rFeePct2) rFeePct2.value = '';
-    const rFeeTwd2 = document.getElementById('richart-fee-twd'); if (rFeeTwd2) rFeeTwd2.value = '200';
-    const rFeeUsd2 = document.getElementById('richart-fee-usd'); if (rFeeUsd2) rFeeUsd2.value = '';
-    const hsbcTwd2 = document.getElementById('hsbc-fee-twd'); if (hsbcTwd2) hsbcTwd2.value = '600';
-    const hsbcUsd2 = document.getElementById('hsbc-fee-usd'); if (hsbcUsd2) hsbcUsd2.value = '';
-    syncDynamicBankFees();
-
-    document.getElementById('mode-title').textContent = 'USDT/USDC';
-    document.getElementById('mode-subtitle').textContent = '賣出換取 TWD · 比較最佳價格';
-    document.getElementById('input-label').textContent = '💵 輸入 USDT/USDC 數量';
-    document.getElementById('input-currency-badge').textContent = 'USDT';
-    document.getElementById('twdInput').placeholder = '輸入 crypto 數量';
-    document.getElementById('twd-presets').style.display = 'none';
-    document.getElementById('usdt-presets').style.display = 'flex';
-    
-    document.getElementById('usdt-section-title').textContent = '📈 USDT 收購價格';
-    document.getElementById('usdc-section-title').textContent = '📈 USDC 收購價格';
-    document.getElementById('bank-section-title').textContent = '🏦 USD 買入匯率';
-    
-    // 更新卡片標題
-    updateCardTitles('sell');
-  }
-  
-  recalcAll();
-}
-
-function updateCardTitles(mode) {
-  const cardPairs = document.querySelectorAll('.card-pair');
-  cardPairs.forEach(el => {
-    if (el.textContent.includes('USDT/TWD') || el.textContent.includes('TWD/USDT')) {
-      el.textContent = mode === 'buy' ? 'USDT/TWD' : 'TWD/USDT';
-    } else if (el.textContent.includes('USDC/TWD') || el.textContent.includes('TWD/USDC')) {
-      el.textContent = mode === 'buy' ? 'USDC/TWD' : 'TWD/USDC';
-    } else if (el.textContent.includes('USD/TWD') || el.textContent.includes('TWD/USD')) {
-      el.textContent = mode === 'buy'
-        ? el.textContent.replace('TWD/USD', 'USD/TWD')
-        : el.textContent.replace('USD/TWD', 'TWD/USD');
-    }
-  });
-}
-
-function getFee(id) {
-  const c = feeConfig[id];
-  if (!c || c.mode === 'zero') return 0;
-  if (c.mode === 'custom') return c.custom;
-  return c[c.mode];
-}
-
-function setFeeMode(id, mode) {
-  feeConfig[id].mode = mode;
-  const mBtn = document.getElementById(id + '-btn-market'); if (mBtn) mBtn.classList.toggle('active', mode === 'market');
-  const lBtn = document.getElementById(id + '-btn-limit'); if (lBtn) lBtn.classList.toggle('active', mode === 'limit');
-  const cBtn = document.getElementById(id + '-btn-custom'); if (cBtn) cBtn.classList.toggle('active', mode === 'custom');
-  
-  const customRow = document.getElementById(id + '-custom-row');
-  if (customRow) customRow.style.display = mode === 'custom' ? 'flex' : 'none';
-  
-  updateFeeDisplay(id);
-  
-  // 重新計算
-  if (id.includes('usdc')) {
-    calcUSDC();
-  } else {
-    recalcCard(id);
-  }
-  
-  updateBest(); updateBestUSDC(); updateSummary();
-}
-
-function updateFeeDisplay(id) {
-  const el = document.getElementById(id + '-fee-display');
-  if (el) el.textContent = getFee(id).toFixed(2) + '%';
-}
-
-function updateCustomFee(id) {
-  const input = document.getElementById(id + '-custom-fee');
-  if (!input) return;
-  
-  const customValue = clampFee(parseFloat(input.value) || 0, 0, 10);  // 限制 0~10%，避免負數或離譜值
-  feeConfig[id].custom = customValue;
-  updateFeeDisplay(id);
-  
-  // 重新計算
-  if (id.includes('usdc')) {
-    calcUSDC();
-  } else {
-    recalcCard(id);
-  }
-  
-  updateBest(); updateBestUSDC(); updateSummary();
-}
-
-// 會計格式化工具（加入千分位逗號 ,）
-function formatCurrency(val, decimals = 2) {
-  if (val === null || val === undefined || isNaN(val)) return '---';
-  return Number(val).toLocaleString('en-US', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals
-  });
-}
-
-// 排行榜篩選模式：'all' (全部), 'exchange' (交易所), 'bank' (銀行)
-let currentSummaryFilter = 'all';
-
-function setSummaryFilter(filter) {
-  currentSummaryFilter = filter;
-  const allBtn = document.getElementById('btn-summary-filter-all'); if (allBtn) allBtn.classList.toggle('active', filter === 'all');
-  const exBtn = document.getElementById('btn-summary-filter-exchange'); if (exBtn) exBtn.classList.toggle('active', filter === 'exchange');
-  const bkBtn = document.getElementById('btn-summary-filter-bank'); if (bkBtn) bkBtn.classList.toggle('active', filter === 'bank');
-  
-  updateSummary();
-}
-
-function getTWD() { return parseFloat(document.getElementById('twdInput').value) || 0; }
-function getCryptoAmount() { return parseFloat(document.getElementById('twdInput').value) || 0; }
-function setAmount(v) { document.getElementById('twdInput').value = v; recalcAll(); }
-function setCryptoAmount(v) { document.getElementById('twdInput').value = v; recalcAll(); }
-function addAmount(v) { 
-  const current = getTWD();
-  document.getElementById('twdInput').value = current + v; 
-  recalcAll(); 
-}
-document.getElementById('twdInput').addEventListener('input', recalcAll);
-
-function getInputAmount() {
-  return parseFloat(document.getElementById('twdInput').value) || 0;
-}
-
-function updateBestUSDC() {
-  let bestId = null, bestVal = 0;
-  ['max-usdc','bitopro-usdc','hoya-usdc'].forEach(id => {
-    const v = getNetUSDC(id);
-    if (v && v > bestVal) { bestVal = v; bestId = id; }
-  });
-  ['max-usdc','bitopro-usdc','hoya-usdc'].forEach(id => {
-    const card = document.getElementById('card-' + id);
-    if (card) card.classList.toggle('best', id === bestId);
-    const diffEl = document.getElementById(id + '-diff');
-    if (!diffEl) return;
-    const v = getNetUSDC(id);
-    if (!v) { diffEl.textContent = ''; return; }
-    const unit = currentMode === 'buy' ? 'USDC' : 'TWD';
-    if (id === bestId) {
-      diffEl.textContent = '▲ 最優惠'; diffEl.className = 'result-diff positive';
-    } else {
-      const diff = v - bestVal;
-      const formattedDiff = currentMode === 'buy' ? formatCurrency(diff, 4) : formatCurrency(diff, 0);
-      diffEl.textContent = formattedDiff + ' ' + unit + ' (' + ((diff/bestVal)*100).toFixed(2) + '%)';
-      diffEl.className = 'result-diff negative';
-    }
-  });
-}
-
-function getNetUSDC(id) {
-  const baseId = id.replace('-usdc', '');
-  const r = rates[baseId];
-  if (!r) return null;
-  const rate = currentMode === 'buy' ? r.usdc_sell : r.usdc_buy;
-  if (!rate) return null;
-  const fee = getFee(id);
-  const amount = getInputAmount();
-  
-  if (currentMode === 'buy') {
-    return (amount / rate) * (1 - fee / 100);
-  } else {
-    return amount * rate * (1 - fee / 100);
-  }
-}
-
-function getNetUsdt(id) {
-  const r = rates[id];
-  if (!r) return null;
-  const rate = currentMode === 'buy' ? r.sell : r.buy;
-  if (!rate) return null;
-  const fee = getFee(id);
-  const amount = getInputAmount();
-  
-  if (currentMode === 'buy') {
-    return (amount / rate) * (1 - fee / 100);
-  } else {
-    return amount * rate * (1 - fee / 100);
-  }
-}
-
-function recalcCard(id) {
-  const r = rates[id];
-  if (!r) return;
-  const rate = r.sell || r.buy;
-  if (!rate) return;
-  
-  showRate(id, rate);
-  const labelEl = document.getElementById(id + '-rate-label');
-  if (labelEl) labelEl.textContent = '成交價';
-  
-  const resLabelEl = document.getElementById(id + '-result-label');
-  if (resLabelEl) resLabelEl.textContent = currentMode === 'buy' ? '費後收到' : '換得台幣';
-  
-  const resUnitEl = document.getElementById(id + '-result-unit');
-  if (resUnitEl) resUnitEl.textContent = currentMode === 'buy' ? 'USDT' : 'TWD';
-  
-  const amount = getInputAmount();
-  const fee = getFee(id);
-  
-  let gross, net, feeAmt;
-  if (currentMode === 'buy') {
-    gross = amount / rate;
-    net = gross * (1 - fee / 100);
-    feeAmt = gross - net;
-  } else {
-    gross = amount * rate;
-    net = gross * (1 - fee / 100);
-    feeAmt = gross - net;
-  }
-  
-  const usdtEl = document.getElementById(id + '-usdt');
-  if (usdtEl) { 
-    usdtEl.textContent = currentMode === 'buy' ? formatCurrency(net, 2) : formatCurrency(net, 0); 
-    usdtEl.classList.remove('loading'); 
-  }
-  const noteEl = document.getElementById(id + '-fee-note');
-  if (noteEl) {
-    if (currentMode === 'buy') {
-      noteEl.textContent = fee > 0
-        ? '手續費 ' + formatCurrency(feeAmt, 4) + ' USDT（' + fee.toFixed(2) + '%）'
-        : '閃兌無手續費 ✓';
-    } else {
-      noteEl.textContent = fee > 0
-        ? '手續費 ' + formatCurrency(feeAmt, 0) + ' TWD（' + fee.toFixed(2) + '%）'
-        : '閃兌無手續費 ✓';
-    }
-  }
-}
-
-function recalcAll() {
-  syncDynamicBankFees();
-  ['max','bitopro','hoya'].forEach(id => recalcCard(id));
-  calcUSDC();
-  calcBank();
-  updateBest(); updateBestUSDC(); updateBestBank(); updateSummary();
-}
-
-function calcUSDC() {
-  const amount = getInputAmount();
-  ['max-usdc','bitopro-usdc','hoya-usdc'].forEach(id => {
-    const baseId = id.replace('-usdc', '');
-    const r = rates[baseId];
-    if (!r) return;
-    const rate = r.usdc_sell || r.usdc_buy;
-    if (!rate || amount <= 0) return;
-    
-    showRate(id, rate);
-    const labelEl = document.getElementById(id + '-rate-label');
-    if (labelEl) labelEl.textContent = '成交價';
-    
-    const resLabelEl = document.getElementById(id + '-result-label');
-    if (resLabelEl) resLabelEl.textContent = currentMode === 'buy' ? '費後收到' : '換得台幣';
-    
-    const resUnitEl = document.getElementById(id + '-result-unit');
-    if (resUnitEl) resUnitEl.textContent = currentMode === 'buy' ? 'USDC' : 'TWD';
-    
-    const fee = getFee(id);
-    let gross, net, feeAmt;
-    
-    if (currentMode === 'buy') {
-      gross = amount / rate;
-      net = gross * (1 - fee / 100);
-      feeAmt = gross - net;
-    } else {
-      gross = amount * rate;
-      net = gross * (1 - fee / 100);
-      feeAmt = gross - net;
-    }
-    
-    const usdcEl = document.getElementById(id);
-    if (usdcEl) { 
-      usdcEl.textContent = currentMode === 'buy' ? formatCurrency(net, 2) : formatCurrency(net, 0); 
-      usdcEl.classList.remove('loading'); 
-    }
-    
-    const noteEl = document.getElementById(id + '-fee-note');
-    if (noteEl) {
-      if (currentMode === 'buy') {
-        noteEl.textContent = fee > 0
-          ? '手續費 ' + formatCurrency(feeAmt, 4) + ' USDC（' + fee.toFixed(2) + '%）'
-          : '閃兌無手續費 ✓';
-      } else {
-        noteEl.textContent = fee > 0
-          ? '手續費 ' + formatCurrency(feeAmt, 0) + ' TWD（' + fee.toFixed(2) + '%）'
-          : '閃兌無手續費 ✓';
-      }
-    }
-  });
-}
-
-function getNetBank(id) {
-  const rateData = rates[id];
-  if (!rateData) return null;
-  const amount = getInputAmount();
-  if (amount <= 0) return null;
-  
-  const rate = currentMode === 'buy' ? rateData.sell : rateData.buy;
-  if (!rate) return null;
-  
-  const feeTwd = Math.max(0, parseFloat(document.getElementById(id + '-fee-twd')?.value) || 0);
-  const feeUsd = Math.max(0, parseFloat(document.getElementById(id + '-fee-usd')?.value) || 0);
-  const feePercent = Math.max(0, parseFloat(document.getElementById(id + '-fee-percent')?.value) || 0);
-  
-  if (currentMode === 'buy') {
-    const usdGross = amount / rate;
-    let totalFeeUsd = feeUsd + (feeTwd > 0 ? feeTwd / rate : 0);
-    if (feePercent > 0) {
-      totalFeeUsd += usdGross * (feePercent / 100);
-    }
-    return usdGross - totalFeeUsd;
-  } else {
-    const twdGross = amount * rate;
-    let totalFeeTwd = feeTwd + (feeUsd > 0 ? feeUsd * rate : 0);
-    if (feePercent > 0) {
-      totalFeeTwd += twdGross * (feePercent / 100);
-    }
-    return twdGross - totalFeeTwd;
-  }
-}
-
-function calcBank() {
-  const amount = getInputAmount();
-  BANK_IDS.forEach(id => {
-    const rateData = rates[id];
-    if (!rateData || amount <= 0) {
-      const el = document.getElementById(id + '-usd');
-      if (el) { el.textContent = '---'; el.classList.add('loading'); el.style.color = ''; }
-      const noteEl = document.getElementById(id + '-fee-note');
-      if (noteEl) noteEl.textContent = '';
-      return;
-    }
-    
-    const rate = currentMode === 'buy' ? rateData.sell : rateData.buy;
-    if (!rate) {
-      const el = document.getElementById(id + '-usd');
-      if (el) { el.textContent = '---'; el.classList.add('loading'); el.style.color = ''; }
-      const noteEl = document.getElementById(id + '-fee-note');
-      if (noteEl) noteEl.textContent = '';
-      return;
-    }
-    
-    showRate(id, rate);
-    const labelEl = document.getElementById(id + '-rate-label');
-    if (labelEl) labelEl.textContent = currentMode === 'buy' ? '銀行賣出' : '銀行買入';
-    
-    const resLabelEl = document.getElementById(id + '-result-label');
-    if (resLabelEl) resLabelEl.textContent = currentMode === 'buy' ? '換得 USD' : '換得 TWD';
-    
-    const resUnitEl = document.getElementById(id + '-result-unit');
-    if (resUnitEl) resUnitEl.textContent = currentMode === 'buy' ? 'USD（扣除費用後）' : 'TWD（扣除費用後）';
-    
-    const result = getNetBank(id);
-    let feeNote = '';
-    const twdInput = document.getElementById(id + '-fee-twd');
-    const usdInput = document.getElementById(id + '-fee-usd');
-    const feeTwd = Math.max(0, parseFloat(twdInput?.value) || 0);
-    const feeUsd = Math.max(0, parseFloat(usdInput?.value) || 0);
-    const feePercent = Math.max(0, parseFloat(document.getElementById(id + '-fee-percent')?.value) || 0);
-    const isAutoStd = DYNAMIC_FEE_BANKS.includes(id) && twdInput?.dataset.userEdited !== '1' && usdInput?.dataset.userEdited !== '1';
-    
-    if (currentMode === 'buy') {
-      const usdGross = amount / rate;
-      if (isAutoStd) {
-        const std = getStandardBankFee(id, currentMode, currentBankRegion, amount, rate);
-        const usdEquiv = std.twd / rate;
-        feeNote = `${std.detail}（約 ${formatCurrency(usdEquiv, 2)} USD）`;
-      } else if (feePercent > 0) {
-        const pctFeeUsd = usdGross * (feePercent / 100);
-        const pctFeeTwd = pctFeeUsd * rate;
-        feeNote = `手續費 ${feePercent}%：${formatCurrency(pctFeeUsd, 2)} USD（約 ${formatCurrency(pctFeeTwd, 0)} TWD）`;
-      } else if (feeUsd > 0 && feeTwd > 0) {
-        const totalUsd = feeUsd + feeTwd / rate;
-        feeNote = `電匯費用：${formatCurrency(feeTwd, 0)} TWD + ${formatCurrency(feeUsd, 2)} USD（約 ${formatCurrency(totalUsd, 2)} USD）`;
-      } else if (feeUsd > 0) {
-        const twdEquiv = feeUsd * rate;
-        feeNote = `電匯手續費：${formatCurrency(feeUsd, 2)} USD（約 ${formatCurrency(twdEquiv, 0)} TWD）`;
-      } else if (feeTwd > 0) {
-        const usdEquiv = feeTwd / rate;
-        feeNote = `電匯手續費：${formatCurrency(feeTwd, 0)} TWD（約 ${formatCurrency(usdEquiv, 2)} USD）`;
-      } else {
-        feeNote = `免電匯手續費 ✓`;
-      }
-    } else {
-      const twdGross = amount * rate;
-      if (isAutoStd) {
-        const std = getStandardBankFee(id, currentMode, currentBankRegion, amount, rate);
-        feeNote = std.detail;
-      } else if (feePercent > 0) {
-        const pctFeeTwd = twdGross * (feePercent / 100);
-        const extraFixed = feeTwd + (feeUsd > 0 ? feeUsd * rate : 0);
-        feeNote = extraFixed > 0
-          ? `匯入手續費 ${feePercent}% + 固定費：約 ${formatCurrency(pctFeeTwd + extraFixed, 0)} TWD`
-          : `匯入手續費 ${feePercent}%：約 ${formatCurrency(pctFeeTwd, 0)} TWD`;
-      } else if (feeTwd > 0 && feeUsd > 0) {
-        feeNote = `匯入手續費：${formatCurrency(feeTwd, 0)} TWD + ${formatCurrency(feeUsd, 2)} USD`;
-      } else if (feeTwd > 0) {
-        feeNote = `匯入手續費：${formatCurrency(feeTwd, 0)} TWD`;
-      } else if (feeUsd > 0) {
-        feeNote = `匯入手續費：${formatCurrency(feeUsd, 2)} USD`;
-      } else {
-        feeNote = `免匯入手續費 ✓`;
-      }
-    }
-    
-    const el = document.getElementById(id + '-usd');
-    if (el) {
-      if (result <= 0) {
-        el.textContent = currentMode === 'buy' ? formatCurrency(result, 2) : formatCurrency(result, 0);
-        el.classList.remove('loading');
-        el.style.color = 'var(--red)';
-        feeNote = (feeNote ? feeNote + ' · ' : '') + '手續費高於換匯金額';
-      } else {
-        el.textContent = currentMode === 'buy' ? formatCurrency(result, 2) : formatCurrency(result, 0);
-        el.classList.remove('loading');
-        el.style.color = '';
-      }
-    }
-    
-    const noteEl = document.getElementById(id + '-fee-note');
-    if (noteEl) {
-      noteEl.textContent = feeNote;
-    }
-  });
-}
-
-function updateBestBank() {
-  let bestId = null;
-  let bestVal = -Infinity;
-  BANK_IDS.forEach(id => {
-    const v = getNetBank(id);
-    if (v !== null && v > 0 && v > bestVal) {
-      bestVal = v;
-      bestId = id;
-    }
-  });
-  BANK_IDS.forEach(id => {
-    const card = document.getElementById('card-' + id);
-    if (card) card.classList.toggle('best', id === bestId);
-    const diffEl = document.getElementById(id + '-diff');
-    if (!diffEl) return;
-    const v = getNetBank(id);
-    if (v === null) {
-      diffEl.textContent = '';
-      diffEl.className = 'result-diff';
-      return;
-    }
-    const unit = currentMode === 'buy' ? 'USD' : 'TWD';
-    if (v <= 0) {
-      diffEl.textContent = '▼ 不足支付手續費';
-      diffEl.className = 'result-diff negative';
-    } else if (id === bestId) {
-      diffEl.textContent = '▲ 銀行最划算';
-      diffEl.className = 'result-diff positive';
-    } else if (bestId !== null) {
-      const diff = v - bestVal;
-      const formattedDiff = currentMode === 'buy' ? formatCurrency(diff, 2) : formatCurrency(diff, 0);
-      diffEl.textContent = formattedDiff + ' ' + unit + ' (' + ((diff / bestVal) * 100).toFixed(2) + '%)';
-      diffEl.className = 'result-diff negative';
-    } else {
-      diffEl.textContent = '';
-      diffEl.className = 'result-diff';
-    }
-  });
-}
-
-function updateBest() {
-  let bestId = null, bestVal = 0;
-  ['max','bitopro','hoya'].forEach(id => {
-    const v = getNetUsdt(id);
-    if (v && v > bestVal) { bestVal = v; bestId = id; }
-  });
-  ['max','bitopro','hoya'].forEach(id => {
-    const card = document.getElementById('card-' + id);
-    if (card) card.classList.toggle('best', id === bestId);
-    const diffEl = document.getElementById(id + '-diff');
-    if (!diffEl) return;
-    const v = getNetUsdt(id);
-    if (!v) { diffEl.textContent = ''; return; }
-    const unit = currentMode === 'buy' ? 'USDT' : 'TWD';
-    if (id === bestId) {
-      diffEl.textContent = '▲ 最優惠'; diffEl.className = 'result-diff positive';
-    } else {
-      const diff = v - bestVal;
-      const formattedDiff = currentMode === 'buy' ? formatCurrency(diff, 4) : formatCurrency(diff, 0);
-      diffEl.textContent = formattedDiff + ' ' + unit + ' (' + ((diff/bestVal)*100).toFixed(2) + '%)';
-      diffEl.className = 'result-diff negative';
-    }
-  });
-}
-
-function updateSummary() {
-  const amount = getInputAmount();
-  if (!amount) return;
-  
-  const names = Object.assign({ max: 'MAX 交易所', bitopro: 'BitoPro 幣託', hoya: 'HOYA BIT' }, BANK_NAMES);
-  
-  // ── USDT 排行榜 ──────────────────────────────
-  const usdtEntries = ['max','bitopro','hoya']
-    .map(id => { 
-      const v = getNetUsdt(id); 
-      const r = rates[id]; 
-      const rate = r?.sell || r?.buy;
-      if (!v || !rate) return null;
-      
-      const resultType = currentMode === 'buy' ? 'USDT' : 'TWD';
-      const wd = currentMode === 'buy' ? getWithdrawChoice(id, 'USDT') : null;
-      return { id, name: names[id], amount: wd ? v - wd.fee : v, wd, rate: rate, fee: getFee(id), mode: feeConfig[id].mode, type: resultType, tag: '交易所', rateTag: '成交價' };
-    })
-    .filter(Boolean);
-  
-  // 加入銀行 USD 到 USDT 排行榜
-  BANK_IDS.forEach(id => {
-    const rateData = rates[id];
-    if (!rateData) return;
-    const rate = currentMode === 'buy' ? rateData.sell : rateData.buy;
-    if (!rate) return;
-    
-    const netAmt = getNetBank(id);
-    if (netAmt && netAmt > 0) {
-      const typeStr = currentMode === 'buy' ? 'USD' : 'TWD';
-      const rateTagStr = currentMode === 'buy' ? '銀行賣出' : '銀行買入';
-      usdtEntries.push({ id, name: names[id], amount: netAmt, rate: rate, fee: 0, mode: 'bank', type: typeStr, tag: '銀行', rateTag: rateTagStr });
-    }
-  });
-  
-  usdtEntries.sort((a,b) => b.amount - a.amount);
-  
-  let filteredUsdtEntries = usdtEntries;
-  if (currentSummaryFilter === 'exchange') {
-    filteredUsdtEntries = usdtEntries.filter(e => e.tag === '交易所');
-  } else if (currentSummaryFilter === 'bank') {
-    filteredUsdtEntries = usdtEntries.filter(e => e.tag === '銀行');
-  }
-  
-  if (filteredUsdtEntries.length) {
-    document.getElementById('summary-usdt').classList.add('show');
-    const medals = ['🥇','🥈','🥉'];
-    document.getElementById('summaryRows-usdt').innerHTML = filteredUsdtEntries.map((e,i) => `
-      <div class="summary-row">
-        <div class="summary-left">
-          <span style="font-size:16px">${medals[i]||i+1}</span>
-          <span class="summary-name">${e.name}</span>
-          <span class="summary-tag ${e.tag === '銀行' ? 'bank' : 'exchange'}">${e.tag}</span>
-        </div>
-        <div class="summary-right">
-          <div class="summary-usdt">${e.type === 'TWD' ? formatCurrency(e.amount, 0) : formatCurrency(e.amount, 2)} ${e.type}</div>
-          <div class="summary-rate">@ ${e.rate.toFixed(3)} (${e.rateTag}) · 費後淨額${e.wd ? ` · 含提領 ${e.wd.chain} ${e.wd.fee} ${e.type}` : ''}</div>
-        </div>
-      </div>`).join('');
-  } else {
-    document.getElementById('summary-usdt').classList.remove('show');
-  }
-  
-  // ── USDC 排行榜 ──────────────────────────────
-  const usdcEntries = ['max','bitopro','hoya']
-    .map(id => { 
-      const usdcId = id + '-usdc';
-      const v = getNetUSDC(usdcId);
-      const r = rates[id];
-      const rate = r?.usdc_sell || r?.usdc_buy;
-      if (!v || !rate) return null;
-      
-      const resultType = currentMode === 'buy' ? 'USDC' : 'TWD';
-      const wd = currentMode === 'buy' ? getWithdrawChoice(id, 'USDC') : null;
-      return { id: usdcId, name: names[id], amount: wd ? v - wd.fee : v, wd, rate: rate, fee: getFee(usdcId), mode: feeConfig[usdcId].mode, type: resultType, tag: '交易所', rateTag: '成交價' };
-    })
-    .filter(Boolean);
-  
-  // 加入銀行 USD 到 USDC 排行榜
-  BANK_IDS.forEach(id => {
-    const rateData = rates[id];
-    if (!rateData) return;
-    const rate = currentMode === 'buy' ? rateData.sell : rateData.buy;
-    if (!rate) return;
-    
-    const netAmt = getNetBank(id);
-    if (netAmt && netAmt > 0) {
-      const typeStr = currentMode === 'buy' ? 'USD' : 'TWD';
-      const rateTagStr = currentMode === 'buy' ? '銀行賣出' : '銀行買入';
-      usdcEntries.push({ id, name: names[id], amount: netAmt, rate: rate, fee: 0, mode: 'bank', type: typeStr, tag: '銀行', rateTag: rateTagStr });
-    }
-  });
-  
-  usdcEntries.sort((a,b) => b.amount - a.amount);
-  
-  let filteredUsdcEntries = usdcEntries;
-  if (currentSummaryFilter === 'exchange') {
-    filteredUsdcEntries = usdcEntries.filter(e => e.tag === '交易所');
-  } else if (currentSummaryFilter === 'bank') {
-    filteredUsdcEntries = usdcEntries.filter(e => e.tag === '銀行');
-  }
-  
-  if (filteredUsdcEntries.length) {
-    document.getElementById('summary-usdc').classList.add('show');
-    const medals = ['🥇','🥈','🥉'];
-    document.getElementById('summaryRows-usdc').innerHTML = filteredUsdcEntries.map((e,i) => `
-      <div class="summary-row">
-        <div class="summary-left">
-          <span style="font-size:16px">${medals[i]||i+1}</span>
-          <span class="summary-name">${e.name}</span>
-          <span class="summary-tag ${e.tag === '銀行' ? 'bank' : 'exchange'}">${e.tag}</span>
-        </div>
-        <div class="summary-right">
-          <div class="summary-usdt">${e.type === 'TWD' ? formatCurrency(e.amount, 0) : formatCurrency(e.amount, 2)} ${e.type}</div>
-          <div class="summary-rate">@ ${e.rate.toFixed(3)} (${e.rateTag}) · 費後淨額${e.wd ? ` · 含提領 ${e.wd.chain} ${e.wd.fee} ${e.type}` : ''}</div>
-        </div>
-      </div>`).join('');
-  } else {
-    document.getElementById('summary-usdc').classList.remove('show');
-  }
-}
-
-function showRate(id, sell) {
-  try {
-    const skelEl = document.getElementById(id+'-rate-skel');
-    const rateEl = document.getElementById(id+'-rate');
-    const unitEl = document.getElementById(id+'-rate-unit');
-    
-    if (skelEl) skelEl.style.display = 'none';
-    if (rateEl) { 
-      rateEl.textContent = sell.toFixed(3); 
-      rateEl.style.display = '';
-      rateEl.style.color = '';
-      rateEl.style.fontSize = '';
-    }
-    if (unitEl) unitEl.style.display = '';
-  } catch(e) {
-    console.error(`showRate error for ${id}:`, e);
-  }
-}
-
-function showStatus(id, ok) {
-  const dot = document.getElementById(id+'-dot');
-  if (dot) dot.className = 'status-dot ' + (ok?'live':'error');
-  const status = document.getElementById(id+'-status');
-  if (status) status.textContent = ok ? '即時' : '無法取得';
-}
-
-function showError(id) {
-  try {
-    const skelEl = document.getElementById(id+'-rate-skel');
-    const rateEl = document.getElementById(id+'-rate');
-    const usdtEl = document.getElementById(id.endsWith('-usdc') ? id : (BANK_IDS.includes(id) ? id+'-usd' : id+'-usdt'));
-    
-    if (skelEl) skelEl.style.display = 'none';
-    if (rateEl) { 
-      rateEl.textContent = '--'; 
-      rateEl.style.display = ''; 
-      rateEl.style.color = 'var(--muted)'; 
-      rateEl.style.fontSize = '14px';
-    }
-    if (usdtEl) { 
-      usdtEl.textContent = 'N/A'; 
-      usdtEl.classList.add('loading');
-    }
-    showStatus(id, false);
-  } catch(e) {
-    console.error(`showError error for ${id}:`, e);
-  }
-}
-
-function setUpdateTime(s) {
-  const el = document.getElementById('updateTime');
-  if (s==='loading') { el.innerHTML = '<span class="dot loading"></span>正在更新匯率...'; }
-  else if (s==='done') { const t = new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); el.innerHTML = `<span class="dot live"></span>最後更新 ${t} · 每 1 分鐘自動更新`; }
-  else { el.innerHTML = '<span class="dot error"></span>更新失敗'; }
-}
-
-let isFirstLoad = true;
-
-// ── 提領鏈上手續費排名（資料與排名由後端 /api/withdraw-fees 提供） ──
-// 提領鏈：provider 名稱對應卡片 id；withdrawChoice[id][coin] = 'auto' 或鏈名
-const WD_PROVIDER_ID = { HOYABIT: 'hoya', MAX: 'max', BitoPro: 'bitopro' };
-const WD_NAMES = { max: 'MAX', bitopro: 'BitoPro', hoya: 'HOYA BIT' };
-let withdrawFeeMap = {};   // {id: {coin: {chain: fee}}}
-const withdrawChoice = { max: {USDT:'auto',USDC:'auto'}, bitopro: {USDT:'auto',USDC:'auto'}, hoya: {USDT:'auto',USDC:'auto'} };
-
-function buildWithdrawFeeMap(data) {
-  const map = {};
-  ['USDT','USDC'].forEach(coin => {
-    ((data && data[coin] && data[coin].overall) || []).forEach(r => {
-      const id = WD_PROVIDER_ID[r.provider]; if (!id) return;
-      ((map[id] = map[id] || {})[coin] = map[id][coin] || {})[r.chain] = Number(r.fee);
-    });
-  });
-  return map;
-}
-
-// 回傳 {chain, fee, auto}；無資料回 null。auto 時取最低手續費的鏈
-function getWithdrawChoice(id, coin) {
-  const fees = withdrawFeeMap[id] && withdrawFeeMap[id][coin];
-  if (!fees || !Object.keys(fees).length) return null;
-  const sel = (withdrawChoice[id] || {})[coin] || 'auto';
-  if (sel !== 'auto' && Object.prototype.hasOwnProperty.call(fees, sel)) return { chain: sel, fee: fees[sel], auto: false };
-  const chain = Object.keys(fees).sort((a, b) => fees[a] - fees[b] || a.localeCompare(b))[0];
-  return { chain, fee: fees[chain], auto: true };
-}
-
-function setWithdrawChoice(id, coin, val) {
-  withdrawChoice[id][coin] = val;
-  try { localStorage.setItem('withdrawChoice', JSON.stringify(withdrawChoice)); } catch (e) {}
-  updateSummary();
-}
-
-function renderWithdrawChainPanel() {
-  const grid = document.getElementById('wd-chain-grid');
-  if (!grid) return;
-  let h = '';
-  ['USDT','USDC'].forEach(coin => ['max','bitopro','hoya'].forEach(id => {
-    const fees = withdrawFeeMap[id] && withdrawFeeMap[id][coin];
-    if (!fees) return;
-    const best = getWithdrawChoice(id, coin);
-    const sel = withdrawChoice[id][coin];
-    const opts = Object.keys(fees).sort((a, b) => fees[a] - fees[b] || a.localeCompare(b))
-      .map(c => `<option value="${c}" ${sel === c ? 'selected' : ''}>${c} · ${fees[c]}</option>`).join('');
-    const autoLabel = sel === 'auto' ? `自動最低（${best.chain} ${best.fee}）` : '自動最低';
-    h += `<label class="wd-chain-item"><span>${WD_NAMES[id]} ${coin}</span>
-      <select onchange="setWithdrawChoice('${id}','${coin}',this.value);renderWithdrawChainPanel()">
-        <option value="auto" ${sel === 'auto' ? 'selected' : ''}>${autoLabel}</option>${opts}</select></label>`;
-  }));
-  grid.innerHTML = h || '無提領手續費資料';
-}
-
-(function restoreWithdrawChoice() {
-  try {
-    const saved = JSON.parse(localStorage.getItem('withdrawChoice') || 'null');
-    if (saved) Object.keys(withdrawChoice).forEach(id => ['USDT','USDC'].forEach(c => {
-      if (saved[id] && typeof saved[id][c] === 'string') withdrawChoice[id][c] = saved[id][c];
-    }));
-  } catch (e) {}
-})();
-
-function renderWithdrawFees(data) {
-  withdrawFeeMap = buildWithdrawFeeMap(data);
-  renderWithdrawChainPanel();
-  updateSummary();
-  const medal = r => r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : '#' + r;
-  ['USDT', 'USDC'].forEach(coin => {
-    const el = document.getElementById('wf-' + coin.toLowerCase());
-    const d = data && data[coin];
-    if (!el) return;
-    if (!d) { el.textContent = '無資料'; return; }
-    let h = '<table class="wf-table"><thead><tr><th>名次</th><th>交易所</th><th>鏈</th><th class="num">手續費</th></tr></thead><tbody>';
-    d.overall.forEach(r => {
-      h += `<tr class="${r.rank === 1 ? 'wf-top' : ''}"><td>${medal(r.rank)}</td><td>${r.provider}</td><td>${r.chain}</td><td class="num">${r.fee} ${coin}</td></tr>`;
-    });
-    h += '</tbody></table><div class="summary-title" style="margin:0.9rem 0 0;">各鏈最便宜交易所</div><div class="wf-chains">';
-    Object.entries(d.by_chain).forEach(([chain, list]) => {
-      const best = list.filter(x => x.rank === 1).map(x => x.provider).join(' / ');
-      h += `<span class="wf-chip">${chain}：<b>${best}</b> ${list[0].fee}${list.length > 1 ? '' : '（僅此家）'}</span>`;
-    });
-    el.innerHTML = h + '</div>';
-  });
-}
-fetch(window.location.origin + '/api/withdraw-fees').then(r => r.json()).then(renderWithdrawFees)
-  .catch(() => {
-    ['usdt', 'usdc'].forEach(c => { const el = document.getElementById('wf-' + c); if (el) el.textContent = '載入失敗'; });
-    const g = document.getElementById('wd-chain-grid'); if (g) g.textContent = '⚠️ 提領手續費載入失敗，排行榜未扣提領費';
-  });
-
-async function fetchAllRates() {
-  document.getElementById('refreshBtn').classList.add('spin');
-  setUpdateTime('loading');
-  
-  // 只在首次載入時顯示骨架屏與重置數字，後續背景自動刷新時保留原數字不閃爍
-  if (isFirstLoad) {
-    ['max','bitopro','hoya'].forEach(id => {
-      const s = document.getElementById(id+'-rate-skel'); if(s){s.style.display='';s.classList.add('skel');}
-      const v = document.getElementById(id+'-rate'); if(v) v.style.display='none';
-      const u2 = document.getElementById(id+'-rate-unit'); if(u2) u2.style.display='none';
-      const u = document.getElementById(id+'-usdt'); if(u){u.textContent='---';u.classList.add('loading');}
-      const dot = document.getElementById(id+'-dot'); if(dot) dot.className = 'status-dot searching';
-      const st = document.getElementById(id+'-status'); if(st) st.textContent = '載入中';
-      const diff = document.getElementById(id+'-diff'); if(diff) diff.textContent = '';
-      
-      const s2 = document.getElementById(id+'-usdc-rate-skel'); if(s2){s2.style.display='';s2.classList.add('skel');}
-      const v2 = document.getElementById(id+'-usdc-rate'); if(v2) v2.style.display='none';
-      const u3 = document.getElementById(id+'-usdc-rate-unit'); if(u3) u3.style.display='none';
-      const u4 = document.getElementById(id+'-usdc'); if(u4){u4.textContent='---';u4.classList.add('loading');}
-      const dot2 = document.getElementById(id+'-usdc-dot'); if(dot2) dot2.className = 'status-dot searching';
-      const st2 = document.getElementById(id+'-usdc-status'); if(st2) st2.textContent = '載入中';
-    });
-    
-    BANK_IDS.forEach(id => {
-      const s = document.getElementById(id+'-rate-skel'); if(s){s.style.display='';s.classList.add('skel');}
-      const v = document.getElementById(id+'-rate'); if(v) v.style.display='none';
-      const u2 = document.getElementById(id+'-rate-unit'); if(u2) u2.style.display='none';
-      const u = document.getElementById(id+'-usd'); if(u){u.textContent='---';u.classList.add('loading');}
-      const dot = document.getElementById(id+'-dot'); if(dot) dot.className = 'status-dot searching';
-      const st = document.getElementById(id+'-status'); if(st) st.textContent = '載入中';
-      const diff = document.getElementById(id+'-diff'); if(diff) diff.textContent = '';
-    });
-  }
-  
-  try {
-    const response = await fetch(API_BASE);
-    const data = await response.json();
-    console.log('✅ API 回應:', data);
-    
-    // 處理 USDT
-    if (data.USDT && Array.isArray(data.USDT)) {
-      data.USDT.forEach(item => {
-        if (item && item.provider === 'MAX') {
-          rates.max.sell = item.sell;
-          rates.max.buy = item.buy;
-          showStatus('max', true);
-        } else if (item && item.provider === 'BitoPro') {
-          rates.bitopro.sell = item.sell;
-          rates.bitopro.buy = item.buy;
-          showStatus('bitopro', true);
-        } else if (item && item.provider === 'HOYABIT') {
-          rates.hoya.sell = item.sell;
-          rates.hoya.buy = item.buy;
-          showStatus('hoya', true);
-        }
-      });
-    }
-    
-    // 處理 USDC
-    if (data.USDC && Array.isArray(data.USDC)) {
-      data.USDC.forEach(item => {
-        if (item && item.provider === 'MAX') {
-          rates.max.usdc_sell = item.sell;
-          rates.max.usdc_buy = item.buy;
-          showStatus('max-usdc', true);
-        } else if (item && item.provider === 'BitoPro') {
-          rates.bitopro.usdc_sell = item.sell;
-          rates.bitopro.usdc_buy = item.buy;
-          showStatus('bitopro-usdc', true);
-        } else if (item && item.provider === 'HOYABIT') {
-          rates.hoya.usdc_sell = item.sell;
-          rates.hoya.usdc_buy = item.buy;
-          showStatus('hoya-usdc', true);
-        }
-      });
-    }
-    
-    // 處理 USD 銀行匯率
-    const providerMap = {
-      'LINE Bank': 'linebank',
-      'NEXT Bank': 'nextbank',
-      'CU BANK': 'cubank',
-      'SinoPac Bank': 'sinopac',
-      'Richart Bank': 'richart',
-      'Taishin Bank': 'richart',
-      'CTBC Bank': 'ctbc',
-      'Bank of Taiwan': 'bot',
-      'E.SUN Bank': 'esun',
-      'DBS Bank': 'dbs',
-      'HSBC Bank': 'hsbc'
-    };
-    const loadedBanks = new Set();
-    if (data.USD_BANK && Array.isArray(data.USD_BANK)) {
-      data.USD_BANK.forEach(item => {
-        const bankId = item && providerMap[item.provider];
-        if (bankId) {
-          rates[bankId].sell = item.sell;
-          rates[bankId].buy = item.buy;
-          showStatus(bankId, true);
-          loadedBanks.add(bankId);
-        }
-      });
-    }
-    BANK_IDS.forEach(id => {
-      if (!loadedBanks.has(id) && !rates[id].sell) {
-        showError(id);
-      }
-    });
-    
-    // 所有數據加載完成後再進行計算
-    recalcAll();
-    isFirstLoad = false;
-    setUpdateTime('done');
-  } catch (error) {
-    console.error('❌ 取得匯率失敗:', error);
-    ['max','bitopro','hoya'].forEach(id => {
-      showError(id);
-      showError(id+'-usdc');
-    });
-    BANK_IDS.forEach(id => showError(id));
-    setUpdateTime('error');
-  } finally {
-    document.getElementById('refreshBtn').classList.remove('spin');
-  }
-}
-
-updateFeeDisplay('max'); updateFeeDisplay('bitopro'); updateFeeDisplay('hoya');
-updateFeeDisplay('max-usdc'); updateFeeDisplay('bitopro-usdc'); updateFeeDisplay('hoya-usdc');
-
-// 確保 DOM 已加載後執行，並啟動每 1 分鐘 (60000ms) 自動刷新定時器
-let autoRefreshInterval = null;
-
-function startAutoRefresh() {
-  fetchAllRates();
-  if (autoRefreshInterval) clearInterval(autoRefreshInterval);
-  autoRefreshInterval = setInterval(fetchAllRates, 60000);
-}
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', startAutoRefresh);
-} else {
-  startAutoRefresh();
-}
-
-// 網格隨機雷射光線跑動 Canvas 動畫
-(function initGridLasers() {
-  const canvas = document.getElementById('grid-laser-canvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  
-  let width, height;
-  const gridSize = 54; // 與背景網格 54px 對齊
-  let lasers = [];
-  
-  function resize() {
-    width = canvas.width = window.innerWidth;
-    height = canvas.height = window.innerHeight;
-  }
-  window.addEventListener('resize', resize);
-  resize();
-  
-  class Laser {
-    constructor() {
-      this.reset();
-    }
-    
-    reset() {
-      this.dir = Math.random() < 0.5 ? 'h' : 'v';
-      if (this.dir === 'h') {
-        const gridY = Math.floor(Math.random() * Math.max(1, Math.floor(height / gridSize))) * gridSize;
-        this.y = gridY;
-        this.length = Math.random() * 140 + 90;
-        this.speed = (Math.random() * 3.5 + 2) * (Math.random() < 0.5 ? 1 : -1);
-        this.x = this.speed > 0 ? -this.length : width + this.length;
-      } else {
-        const gridX = Math.floor(Math.random() * Math.max(1, Math.floor(width / gridSize))) * gridSize;
-        this.x = gridX;
-        this.length = Math.random() * 140 + 90;
-        this.speed = (Math.random() * 3.5 + 2) * (Math.random() < 0.5 ? 1 : -1);
-        this.y = this.speed > 0 ? -this.length : height + this.length;
-      }
-      
-      const colors = [
-        { head: 'rgba(232, 255, 71, 0.95)', tail: 'rgba(232, 255, 71, 0)' },
-        { head: 'rgba(61, 255, 160, 0.95)', tail: 'rgba(61, 255, 160, 0)' },
-        { head: 'rgba(0, 229, 255, 0.95)', tail: 'rgba(0, 229, 255, 0)' },
-        { head: 'rgba(255, 255, 255, 0.9)', tail: 'rgba(255, 255, 255, 0)' }
-      ];
-      this.color = colors[Math.floor(Math.random() * colors.length)];
-    }
-    
-    update() {
-      if (this.dir === 'h') {
-        this.x += this.speed;
-        if ((this.speed > 0 && this.x - this.length > width) || (this.speed < 0 && this.x + this.length < 0)) {
-          this.reset();
-        }
-      } else {
-        this.y += this.speed;
-        if ((this.speed > 0 && this.y - this.length > height) || (this.speed < 0 && this.y + this.length < 0)) {
-          this.reset();
-        }
-      }
-    }
-    
-    draw() {
-      ctx.save();
-      let grad;
-      if (this.dir === 'h') {
-        const xTail = this.speed > 0 ? this.x - this.length : this.x + this.length;
-        grad = ctx.createLinearGradient(this.x, this.y, xTail, this.y);
-        grad.addColorStop(0, this.color.head);
-        grad.addColorStop(1, this.color.tail);
-        
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = 2.5;
-        ctx.shadowColor = this.color.head;
-        ctx.shadowBlur = 12;
-        ctx.beginPath();
-        ctx.moveTo(this.x, this.y);
-        ctx.lineTo(xTail, this.y);
-        ctx.stroke();
-      } else {
-        const yTail = this.speed > 0 ? this.y - this.length : this.y + this.length;
-        grad = ctx.createLinearGradient(this.x, this.y, this.x, yTail);
-        grad.addColorStop(0, this.color.head);
-        grad.addColorStop(1, this.color.tail);
-        
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = 2.5;
-        ctx.shadowColor = this.color.head;
-        ctx.shadowBlur = 12;
-        ctx.beginPath();
-        ctx.moveTo(this.x, this.y);
-        ctx.lineTo(this.x, yTail);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-  }
-  
-  for (let i = 0; i < 16; i++) {
-    lasers.push(new Laser());
-  }
-  
-  function animate() {
-    ctx.clearRect(0, 0, width, height);
-    lasers.forEach(l => {
-      l.update();
-      l.draw();
-    });
-    requestAnimationFrame(animate);
-  }
-  
-  animate();
-})();
-</script>
+<script src="/static/calc.js?v=20261206"></script>
+<script src="/static/app.js?v=20261206"></script>
+<script src="/static/lasers.js?v=20261206"></script>
 </body>
 </html>

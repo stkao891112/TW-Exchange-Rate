@@ -132,16 +132,31 @@ flowchart TD
 
 ```
 TW-Exchange-Rate/
-├── main.py                     # Flask API 伺服器 & 8 線程異步匯率抓取核心邏輯
-├── cathay_usd_scraper.py       # 國泰世華銀行美元數位優惠獨立爬蟲示範腳本
-├── index.html                  # 前端 SPA 頁面 (介面樣式 / 計算引擎 / Canvas 動畫)
-├── requirements.txt            # Python 專案依賴套件套件清單
-├── vercel.json                 # Vercel Serverless 一鍵部署設定檔
-├── LOGO.jpg                    # 專案預覽標誌圖檔
-└── static/
-    ├── app_icon.png            # PWA / Web App 高解析度 Icon
-    └── manifest.json           # PWA Web Application Manifest 描述檔
+├── main.py                     # Flask API：並行抓取匯率、45 秒快取、/api/rates、/api/withdraw-fees
+├── withdraw_fees.json          # 各交易所提領鏈上手續費（手動維護，含 updated 日期）
+├── index.html                  # 頁面結構（不含樣式與程式）
+├── static/
+│   ├── style.css               # 樣式
+│   ├── calc.js                 # 純計算（淨額、排名、提領鏈、溢價、成本拆解、反向試算），可單獨測試
+│   ├── app.js                  # 頁面邏輯：交易所／銀行設定 → 產生卡片 → 計算與渲染 → 抓資料
+│   ├── lasers.js               # 背景雷射動畫（背景分頁暫停、尊重「減少動態效果」）
+│   ├── app_icon.png            # PWA / Web App Icon
+│   └── manifest.json           # PWA Manifest
+├── tests/
+│   ├── test_banks.py           # 銀行解析、前後端來源對應
+│   ├── test_withdraw_fees.py   # 提領手續費排名
+│   ├── test_rates_api.py       # 快取、errors 欄位、withdraw_fees.json
+│   └── calc.test.js            # 前端計算（node --test tests/calc.test.js）
+├── tools/cathay_usd_scraper.py # 國泰世華美元數位優惠獨立爬蟲示範腳本
+├── start.bat                   # Windows 一鍵啟動本機伺服器
+├── requirements.txt
+└── vercel.json                 # Vercel 部署設定
 ```
+
+### 常見維護
+- **改提領手續費**：編輯 `withdraw_fees.json`，同時更新 `updated` 日期。
+- **改交易所手續費／新增交易所或銀行**：編輯 `static/app.js` 開頭的 `EXCHANGES`、`BANKS` 設定（後端抓取在 `main.py` 的 `EXCHANGE_FETCHERS`、`BANK_FETCHERS`）。
+- **跑測試**：`python -m unittest discover -s tests` 與 `node --test tests/calc.test.js`。
 
 ---
 
