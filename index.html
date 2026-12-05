@@ -996,7 +996,7 @@
   <div class="note-box">
     <strong>說明：</strong>匯率使用各平台最新即時價格。買入模式顯示賣出價；賣出模式顯示買入價。<br>
     <strong>限價</strong>單需掛單等待成交，<strong>市價</strong>單即時成交但費率較高。<strong>閃兌</strong>為零手續費交易。<br>
-    <strong>交易所費率：</strong>MAX 預設 0.16%（市價）、BitoPro 幣託預設 0.20%（市價）、HOYABIT 無手續費。<br>
+    <strong>交易所費率：</strong>MAX 預設 0.16%（市價）、BitoPro 幣託預設 0.20%（市價）、HOYABIT 預設 0.4%（官方 0.1%~0.5%，可自訂）。<br>
     <strong>銀行電匯預設：</strong>TWD買入模式預設「匯出」費用；賣回TWD模式預設「匯入」費用。
   </div>
 
@@ -1473,7 +1473,7 @@ function updateCustomFee(id) {
   const input = document.getElementById(id + '-custom-fee');
   if (!input) return;
   
-  const customValue = parseFloat(input.value) || 0;
+  const customValue = clampFee(parseFloat(input.value) || 0, 0, 10);  // 限制 0~10%，避免負數或離譜值
   feeConfig[id].custom = customValue;
   updateFeeDisplay(id);
   
@@ -1945,7 +1945,7 @@ function updateSummary() {
         </div>
         <div class="summary-right">
           <div class="summary-usdt">${e.type === 'TWD' ? formatCurrency(e.amount, 0) : formatCurrency(e.amount, 2)} ${e.type}</div>
-          <div class="summary-rate">@ ${e.rate.toFixed(3)} (${e.rateTag}) · 費後淨額${e.wd ? ` · 含提領 ${e.wd.chain} ${e.wd.fee}` : ''}</div>
+          <div class="summary-rate">@ ${e.rate.toFixed(3)} (${e.rateTag}) · 費後淨額${e.wd ? ` · 含提領 ${e.wd.chain} ${e.wd.fee} ${e.type}` : ''}</div>
         </div>
       </div>`).join('');
   } else {
@@ -2003,7 +2003,7 @@ function updateSummary() {
         </div>
         <div class="summary-right">
           <div class="summary-usdt">${e.type === 'TWD' ? formatCurrency(e.amount, 0) : formatCurrency(e.amount, 2)} ${e.type}</div>
-          <div class="summary-rate">@ ${e.rate.toFixed(3)} (${e.rateTag}) · 費後淨額${e.wd ? ` · 含提領 ${e.wd.chain} ${e.wd.fee}` : ''}</div>
+          <div class="summary-rate">@ ${e.rate.toFixed(3)} (${e.rateTag}) · 費後淨額${e.wd ? ` · 含提領 ${e.wd.chain} ${e.wd.fee} ${e.type}` : ''}</div>
         </div>
       </div>`).join('');
   } else {
@@ -2092,7 +2092,7 @@ function getWithdrawChoice(id, coin) {
   const fees = withdrawFeeMap[id] && withdrawFeeMap[id][coin];
   if (!fees || !Object.keys(fees).length) return null;
   const sel = (withdrawChoice[id] || {})[coin] || 'auto';
-  if (sel !== 'auto' && sel in fees) return { chain: sel, fee: fees[sel], auto: false };
+  if (sel !== 'auto' && Object.prototype.hasOwnProperty.call(fees, sel)) return { chain: sel, fee: fees[sel], auto: false };
   const chain = Object.keys(fees).sort((a, b) => fees[a] - fees[b] || a.localeCompare(b))[0];
   return { chain, fee: fees[chain], auto: true };
 }
@@ -2154,7 +2154,10 @@ function renderWithdrawFees(data) {
   });
 }
 fetch(window.location.origin + '/api/withdraw-fees').then(r => r.json()).then(renderWithdrawFees)
-  .catch(() => ['usdt', 'usdc'].forEach(c => { const el = document.getElementById('wf-' + c); if (el) el.textContent = '載入失敗'; }));
+  .catch(() => {
+    ['usdt', 'usdc'].forEach(c => { const el = document.getElementById('wf-' + c); if (el) el.textContent = '載入失敗'; });
+    const g = document.getElementById('wd-chain-grid'); if (g) g.textContent = '⚠️ 提領手續費載入失敗，排行榜未扣提領費';
+  });
 
 async function fetchAllRates() {
   document.getElementById('refreshBtn').classList.add('spin');
