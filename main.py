@@ -348,11 +348,11 @@ def parse_findrate_html(html):
                 buy_m = re.search(r"\d+(?:\.\d+)?", cells[3].replace(",", ""))
                 sell_m = re.search(r"\d+(?:\.\d+)?", cells[4].replace(",", ""))
                 if buy_m and sell_m:
-                    results[provider] = _validate_bank_quote(
-                        buy_m.group(0),
-                        sell_m.group(0),
-                        provider
-                    )
+                    # 單一列異常只略過該家，不拖垮同頁另一家
+                    try:
+                        results[provider] = _validate_bank_quote(buy_m.group(0), sell_m.group(0), provider)
+                    except ValueError as e:
+                        logger.warning("FindRate %s row invalid: %s", provider, e)
     return results
 
 
@@ -496,17 +496,34 @@ def _collect_rates():
     }
 
 
-def get_rates_data(force_refresh=False):
-    """回傳匯率資料；45 秒內重複請求直接回快取"""
+_rates_fetch_lock = threading.Lock()  # 同一時間只讓一個請求去抓上游（single-flight）
+
+
+def _cached_rates():
     with _rates_cache_lock:
         cached = _rates_cache["data"]
-        if not force_refresh and cached is not None and time.time() - _rates_cache["ts"] < RATES_CACHE_TTL:
+        if cached is not None and time.time() - _rates_cache["ts"] < RATES_CACHE_TTL:
             return cached
-    data = _collect_rates()
-    with _rates_cache_lock:
-        _rates_cache["data"] = data
-        _rates_cache["ts"] = time.time()
-    return data
+    return None
+
+
+def get_rates_data(force_refresh=False):
+    """回傳匯率資料；45 秒內重複請求直接回快取，同時多個請求只會抓一次上游"""
+    if not force_refresh:
+        cached = _cached_rates()
+        if cached is not None:
+            return cached
+    with _rates_fetch_lock:
+        # 等鎖期間別的請求可能已經抓好了
+        if not force_refresh:
+            cached = _cached_rates()
+            if cached is not None:
+                return cached
+        data = _collect_rates()
+        with _rates_cache_lock:
+            _rates_cache["data"] = data
+            _rates_cache["ts"] = time.time()
+        return data
 
 
 def clear_rates_cache():
@@ -535,7 +552,8 @@ def get_withdraw_fees():
 def get_rates():
     refresh = request.args.get("refresh", "").lower() in ("1", "true", "yes")
     resp = jsonify(get_rates_data(force_refresh=refresh))
-    resp.headers["Cache-Control"] = "public, s-maxage=30, stale-while-revalidate=30"
+    # 強制重抓的回應不讓 CDN 快取，避免連點「更新」拿到舊資料
+    resp.headers["Cache-Control"] = "no-store" if refresh else "public, s-maxage=30, stale-while-revalidate=30"
     return resp
 
 if __name__ == "__main__":

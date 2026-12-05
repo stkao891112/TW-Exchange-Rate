@@ -87,6 +87,30 @@ class TestRatesCache(RatesApiBase):
         self.assertEqual(data["WITHDRAW_FEES"]["updated"], "2026-12-05")
 
 
+class TestRatesConcurrency(RatesApiBase):
+    def test_refresh_is_not_cached_by_cdn(self):
+        with patch.multiple(main, **_all_ok_patches()):
+            resp = self.client.get("/api/rates?refresh=1")
+        self.assertEqual(resp.headers["Cache-Control"], "no-store")
+
+    def test_concurrent_cold_requests_fetch_once(self):
+        import threading, time as _t
+        counter = {"n": 0}
+        patches = _all_ok_patches(counter)
+        slow_max = patches["fetch_max"]
+        def slow():
+            _t.sleep(0.2)
+            return slow_max()
+        patches["fetch_max"] = slow
+        with patch.multiple(main, **patches):
+            results = []
+            threads = [threading.Thread(target=lambda: results.append(main.get_rates_data())) for _ in range(5)]
+            for t in threads: t.start()
+            for t in threads: t.join()
+        self.assertEqual(counter["n"], 12)  # 5 個同時請求只抓一輪
+        self.assertEqual(len({r["fetched_at"] for r in results}), 1)
+
+
 class TestRatesErrors(RatesApiBase):
     def test_errors_list_failed_providers(self):
         patches = _all_ok_patches()

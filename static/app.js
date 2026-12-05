@@ -72,9 +72,7 @@
     revTarget: '',
     revCoin: 'USDT',
     rates: { ex: {}, bank: {} },   // ex[cardKey] / bank[id] = {buy, sell}
-    errors: {},
     withdrawMap: {},      // {exId: {coin: {chain: fee}}}
-    withdrawUpdated: null,
     loaded: false,
     lastFetch: 0,
   };
@@ -539,6 +537,7 @@
     $('btn-buy-mode').classList.toggle('active', buy);
     $('btn-sell-mode').classList.toggle('active', !buy);
     setText('mode-title', buy ? 'TWD' : 'USDT/USDC');
+    setText('mode-target', buy ? 'USDT/USDC' : 'TWD');
     setText('mode-subtitle', buy ? '實時匯率 · 手續費計算 · 最佳價格' : '賣出換取 TWD · 比較最佳價格');
     setText('input-label', buy ? '💰 輸入台幣金額' : '💵 輸入 USDT/USDC 數量');
     setText('input-currency-badge', buy ? 'TWD' : 'USDT');
@@ -591,14 +590,16 @@
 
   // ═════════════════════ 8. 抓資料 ═════════════════════
 
-  function setUpdateTime(status, fetchedAt) {
+  function setUpdateTime(status, fetchedAt, failed = 0, total = 0) {
     const el = $('updateTime');
     if (status === 'loading') { el.innerHTML = '<span class="dot loading"></span>正在更新匯率...'; return; }
     if (status === 'error') { el.innerHTML = '<span class="dot error"></span>更新失敗，將於下次自動重試'; return; }
     const t = d => d.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     const src = fetchedAt ? new Date(fetchedAt) : null;
-    el.innerHTML = `<span class="dot live"></span>最後更新 ${t(new Date())}` +
-      (src && !isNaN(src) ? ` · 報價時間 ${t(src)}` : '') + ' · 每 1 分鐘自動更新';
+    const dot = failed === 0 ? 'live' : (failed >= total ? 'error' : 'loading');
+    el.innerHTML = `<span class="dot ${dot}"></span>最後更新 ${t(new Date())}` +
+      (src && !isNaN(src) ? ` · 報價時間 ${t(src)}` : '') +
+      (failed ? ` · ⚠️ ${failed}/${total} 個來源無法取得` : '') + ' · 每 1 分鐘自動更新';
   }
 
   function applyRates(data) {
@@ -632,7 +633,6 @@
     });
     if (data.WITHDRAW_FEES) {
       state.withdrawMap = C.buildWithdrawFeeMap(data.WITHDRAW_FEES, PROVIDER_TO_EXID);
-      state.withdrawUpdated = data.WITHDRAW_FEES.updated || null;
       renderWithdrawRanking(data.WITHDRAW_FEES);
     }
   }
@@ -650,7 +650,8 @@
       applyRates(data);
       state.loaded = true;
       state.lastFetch = Date.now();
-      setUpdateTime('done', data.fetched_at);
+      const failed = Object.keys(data.errors || {}).length;
+      setUpdateTime('done', data.fetched_at, failed, EXCHANGES.length + BANKS.length);
       render();
     } catch (err) {
       console.error('取得匯率失敗:', err);
@@ -707,14 +708,12 @@
       } else if (t.dataset.action === 'bank-fee') {
         const f = state.bankFee[t.dataset.id];
         const b = BANKS.find(x => x.id === t.dataset.id);
-        if (b.dynamic && !f.edited) { f.twd = $(`${b.id}-fee-twd`).value; f.usd = ''; f.pct = ''; }
         f.edited = true;
         f[t.dataset.field] = t.value;
-        // 動態費率銀行：輸入 USD 就清掉 TWD，反之亦然，避免重複計費
-        if (b.dynamic && t.value !== '') {
-          if (t.dataset.field === 'usd') f.twd = '';
-          if (t.dataset.field === 'twd') f.usd = '';
-        }
+        // 卡片提示「輸入其中一項即可」：輸入某一項就清掉其他項，避免重複計費
+        if (t.value !== '') ['twd', 'usd', 'pct'].filter(k => k !== t.dataset.field).forEach(k => { f[k] = ''; });
+        // 動態費率銀行全部清空 → 恢復依金額自動計算（不把空白當成免費）
+        if (b.dynamic && !f.twd && !f.usd && !f.pct) f.edited = false;
         render();
       } else if (t.id === 'rev-target') {
         state.revTarget = t.value; render();

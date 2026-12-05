@@ -83,6 +83,18 @@ class TestBankParsers(unittest.TestCase):
         self.assertAlmostEqual(res["HSBC Bank"]["buy"], 32.9235)
         self.assertAlmostEqual(res["HSBC Bank"]["sell"], 33.0235)
 
+    def test_parse_findrate_bad_row_does_not_drop_other_bank(self):
+        # 匯豐這列買賣價顛倒（不合理）→ 只略過匯豐，星展照常
+        html = """
+        <table>
+          <tr><td>匯豐銀行</td><td>32.67</td><td>33.27</td><td>33.5</td><td>32.0</td><td>15:44</td></tr>
+          <tr><td>星展銀行</td><td>32.64</td><td>33.26</td><td>32.854</td><td>33.074</td><td>15:44</td></tr>
+        </table>
+        """
+        res = main.parse_findrate_html(html)
+        self.assertNotIn("HSBC Bank", res)
+        self.assertAlmostEqual(res["DBS Bank"]["buy"], 32.854)
+
     def test_invalid_spread_rejected(self):
         with self.assertRaises(ValueError):
             main._validate_bank_quote(33.5, 32.0, "BadBank")

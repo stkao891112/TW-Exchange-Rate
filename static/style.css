@@ -252,11 +252,7 @@ body::before {
   .card-pair { font-size: 10px; }
   .card-rate-val { font-size: 18px; }
   .result-usdt { font-size: 18px; }
-  
-  /* 排行榜改為單列 */
-  div[style*="grid-template-columns: 1fr 1fr"] {
-    grid-template-columns: 1fr !important;
-  }
+
 }
 
 .api-source-link {

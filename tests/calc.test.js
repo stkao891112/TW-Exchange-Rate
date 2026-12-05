@@ -114,6 +114,24 @@ test('bankRequired 是 bankNet 的反函數（含依金額變動的級距費）'
   near(r.net, target, 1e-6);
 });
 
+test('standardBankFee 賣回（匯入）各銀行', () => {
+  assert.equal(C.standardBankFee('ctbc', 'sell', 1000, 32).twd, 400);
+  assert.equal(C.standardBankFee('bot', 'sell', 100000, 32).twd, 800);   // 0.05% 上限
+  assert.equal(C.standardBankFee('esun', 'sell', 10, 32).twd, 100);       // 下限 100
+  assert.equal(C.standardBankFee('esun', 'sell', 10000, 32).twd, 160);    // 320000*0.05%
+  assert.equal(C.standardBankFee('dbs', 'sell', 1000, 32).twd, 200);
+  assert.equal(C.standardBankFee('hsbc', 'sell', 1000, 32).twd, 600);
+});
+
+test('bankRequired 賣回：是 bankNet 的反函數（費用依 TWD 金額變動）', () => {
+  const rate = 32;
+  const feeFn = amt => ({ feeTwd: C.standardBankFee('bot', 'sell', amt, rate).twd, feeUsd: 1 });
+  const target = 500000;
+  const need = C.bankRequired({ mode: 'sell', target, rate, feeFn });
+  const r = C.bankNet({ mode: 'sell', amount: need, rate, ...feeFn(need) });
+  near(r.net, target, 1e-6);
+});
+
 test('toNonNegative：空白、負數、NaN 都是 0', () => {
   assert.equal(C.toNonNegative(''), 0);
   assert.equal(C.toNonNegative('-3'), 0);

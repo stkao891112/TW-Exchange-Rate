@@ -3,7 +3,7 @@
     {
       "src": "main.py",
       "use": "@vercel/python",
-      "config": {"includeFiles": ["withdraw_fees.json", "static/**"]}
+      "config": {"includeFiles": ["index.html", "withdraw_fees.json", "static/**"]}
     }
   ],
   "routes": [
