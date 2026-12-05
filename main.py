@@ -1,15 +1,16 @@
 import os
-import requests
 import re
 import json
-import urllib3
-from flask import Flask, jsonify
+import time
+import logging
+import datetime
+import threading
+import requests
+from flask import Flask, jsonify, request
 from flask_cors import CORS
 from concurrent.futures import ThreadPoolExecutor
 
-
-# 隱藏 SSL 警告
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
 CORS(app)
@@ -17,21 +18,19 @@ CORS(app)
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
 
 
-# ── 各交易所提領（轉出）鏈上手續費（手動維護，單位：該幣種數量） ─────────
-WITHDRAW_FEES = {
-    "HOYABIT": {
-        "USDT": {"ERC20": 1.5, "AVAX": 0.14, "Polygon": 0.1, "BNB": 0.02, "TRON": 2.9},
-        "USDC": {"ERC20": 1.2, "Polygon": 0.1, "ARB": 0.11},
-    },
-    "MAX": {
-        "USDT": {"ERC20": 0.4, "TRON": 3, "Polygon": 0.02, "BNB": 0.02, "ARB": 0.11, "AVAX": 0, "Aptos": 0.11},
-        "USDC": {"ERC20": 0.5, "Polygon": 0.02, "Solana": 0.32, "ARB": 0.11},
-    },
-    "BitoPro": {
-        "USDT": {"ERC20": 0.3, "TRON": 2.5, "BNB": 0.1, "Polygon": 0.1},
-        "USDC": {"ERC20": 0.3, "BNB": 0.15, "Polygon": 0.15},
-    },
-}
+# ── 各交易所提領（轉出）鏈上手續費（手動維護於 withdraw_fees.json，單位：該幣種數量） ─────────
+_BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+WITHDRAW_FEES_PATH = os.path.join(_BASE_DIR, "withdraw_fees.json")
+
+
+def load_withdraw_fees(path=WITHDRAW_FEES_PATH):
+    """讀取 withdraw_fees.json，回傳 (updated 日期字串, fees dict)"""
+    with open(path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    return data.get("updated"), data["fees"]
+
+
+WITHDRAW_FEES_UPDATED, WITHDRAW_FEES = load_withdraw_fees()
 
 
 def _competition_rank(items):
@@ -59,6 +58,8 @@ def build_withdraw_fee_ranking(fees=None):
             "overall": _competition_rank([dict(r) for r in rows]),
             "by_chain": {c: _competition_rank(v) for c, v in sorted(by_chain.items())},
         }
+    if fees is WITHDRAW_FEES and WITHDRAW_FEES_UPDATED:
+        out["updated"] = WITHDRAW_FEES_UPDATED
     return out
 
 # ── 抓取邏輯 ──────────────────────────────────────────────────────────
@@ -78,7 +79,9 @@ def fetch_max():
             "usdc_sell": usdc_last,
             "name": "MAX"
         }
-    except: return None
+    except Exception as e:
+        logger.warning("MAX fetch failed: %s", e)
+        return None
 
 def fetch_bitopro():
     try:
@@ -100,7 +103,7 @@ def fetch_bitopro():
             "name": "BitoPro"
         }
     except Exception as e:
-        print(f"❌ BitoPro 抓取發生例外: {e}")
+        logger.warning("BitoPro fetch failed: %s", e)
         return None
 
 def fetch_hoyabit():
@@ -131,7 +134,7 @@ def fetch_hoyabit():
             return None
             
     except Exception as e:
-        print(f"❌ HOYABIT 抓取發生例外: {e}")
+        logger.warning("HOYABIT fetch failed: %s", e)
         return None
 
 def fetch_line_bank():
@@ -148,14 +151,14 @@ def fetch_line_bank():
             "name": "LINE Bank"
         }
     except Exception as e:
-        print(f"❌ LINE Bank 抓取失敗：{e}")
+        logger.warning("LINE Bank fetch failed: %s", e)
         return None
 
 def fetch_next_bank():
     url = "https://api.nextbank.com.tw/ap6/open/forex/v1.0/GetFXRate"
     headers = {"Content-Type": "application/json", "Referer": "https://www.nextbank.com.tw/", "User-Agent": HEADERS["User-Agent"]}
     try:
-        res = requests.post(url, headers=headers, json={}, verify=False, timeout=5)
+        res = requests.post(url, headers=headers, json={}, timeout=5)
         data = res.json()
         usd_item = next(item for item in data['data']['currencyList'] if item['currency'] == 'USD')
         # NEXT Bank API 中的命名為客戶視角：
@@ -167,7 +170,7 @@ def fetch_next_bank():
             "name": "NEXT Bank"
         }
     except Exception as e:
-        print(f"❌ NEXT Bank 抓取失敗：{e}")
+        logger.warning("NEXT Bank fetch failed: %s", e)
         return None
 
 def fetch_cathay_bank():
@@ -202,7 +205,7 @@ def fetch_cathay_bank():
             "name": "CU BANK"
         }
     except Exception as e:
-        print(f"[ERROR] CU BANK fetch failed: {e}")
+        logger.warning("CU BANK fetch failed: %s", e)
         return None
 
 def fetch_sinopac_bank():
@@ -224,7 +227,7 @@ def fetch_sinopac_bank():
             "name": "SinoPac Bank"
         }
     except Exception as e:
-        print(f"[ERROR] SinoPac Bank fetch failed: {e}")
+        logger.warning("SinoPac Bank fetch failed: %s", e)
         return None
 
 def fetch_richart_bank():
@@ -261,7 +264,7 @@ def fetch_richart_bank():
             "name": "Taishin Bank"
         }
     except Exception as e:
-        print(f"[ERROR] Taishin Bank fetch failed: {e}")
+        logger.warning("Taishin Bank fetch failed: %s", e)
         return None
 
 def _validate_bank_quote(buy, sell, name):
@@ -361,7 +364,7 @@ def fetch_ctbc_bank():
         res.encoding = "utf-8"
         return parse_ctbc_html(res.text)
     except Exception as e:
-        print(f"[ERROR] CTBC Bank fetch failed: {e}")
+        logger.warning("CTBC Bank fetch failed: %s", e)
         return None
 
 
@@ -377,13 +380,13 @@ def fetch_bot_bank():
         snapshot = requests.get(cdn_base + snap_path, headers=HEADERS, timeout=3).json()
         return parse_bot_snapshot(snapshot)
     except Exception as e:
-        print(f"[WARN] BOT CDN fetch failed, trying CSV fallback: {e}")
+        logger.warning("BOT CDN fetch failed, trying CSV fallback: %s", e)
         try:
             res = requests.get("https://rate.bot.com.tw/xrt/flcsv/0/day", headers=HEADERS, timeout=3)
             res.encoding = "utf-8"
             return parse_bot_csv(res.text)
         except Exception as fallback_err:
-            print(f"[ERROR] Bank of Taiwan fetch failed: {fallback_err}")
+            logger.warning("Bank of Taiwan fetch failed: %s", fallback_err)
             return None
 
 
@@ -394,7 +397,7 @@ def fetch_esun_bank():
         res = requests.post(url, headers=HEADERS, json={}, timeout=6)
         return parse_esun_json(res.json())
     except Exception as e:
-        print(f"[ERROR] E.SUN Bank fetch failed: {e}")
+        logger.warning("E.SUN Bank fetch failed: %s", e)
         return None
 
 
@@ -406,16 +409,110 @@ def fetch_findrate_banks():
         res.encoding = "utf-8"
         return parse_findrate_html(res.text)
     except Exception as e:
-        print(f"[ERROR] FindRate (DBS/HSBC) fetch failed: {e}")
+        logger.warning("FindRate (DBS/HSBC) fetch failed: %s", e)
         return {}
 
 
-def _safe_future_result(future, default=None):
+# ── 抓取設定（設定驅動，順序即回傳陣列順序） ──────────────────────────
+# 交易所：(來源名稱, fetcher 函式名稱)；回傳 {"usdt","usdt_buy","usdt_sell","usdc",...,"name"}
+EXCHANGE_FETCHERS = [
+    ("MAX", "fetch_max"),
+    ("BitoPro", "fetch_bitopro"),
+    ("HOYABIT", "fetch_hoyabit"),
+]
+
+# 銀行：(來源名稱, fetcher 函式名稱, 多家合併來源時取的子鍵 or None)
+# 同一個 fetcher 出現多次（FindRate）只會抓一次
+BANK_FETCHERS = [
+    ("LINE Bank", "fetch_line_bank", None),
+    ("NEXT Bank", "fetch_next_bank", None),
+    ("CU BANK", "fetch_cathay_bank", None),
+    ("SinoPac Bank", "fetch_sinopac_bank", None),
+    ("Taishin Bank", "fetch_richart_bank", None),
+    ("CTBC Bank", "fetch_ctbc_bank", None),
+    ("Bank of Taiwan", "fetch_bot_bank", None),
+    ("E.SUN Bank", "fetch_esun_bank", None),
+    ("DBS Bank", "fetch_findrate_banks", "DBS Bank"),
+    ("HSBC Bank", "fetch_findrate_banks", "HSBC Bank"),
+]
+
+RATES_CACHE_TTL = 45  # 秒
+_rates_cache = {"data": None, "ts": 0.0}
+_rates_cache_lock = threading.Lock()
+TAIPEI_TZ = datetime.timezone(datetime.timedelta(hours=8))
+
+
+def _run_fetcher(func_name):
+    """依名稱呼叫 fetcher（執行時才查，方便測試 patch），回傳 (結果, 錯誤訊息 or None)"""
     try:
-        return future.result()
+        res = globals()[func_name]()
     except Exception as e:
-        print(f"[ERROR] Worker future failed: {e}")
-        return default
+        logger.warning("%s raised: %s", func_name, e)
+        return None, f"{type(e).__name__}: {e}"[:200]
+    if not res:
+        return None, "fetch failed (no data)"
+    return res, None
+
+
+def _collect_rates():
+    """並行執行所有抓取任務，組出 /api/rates 的回應內容"""
+    func_names = list(dict.fromkeys(
+        [f for _, f in EXCHANGE_FETCHERS] + [f for _, f, _ in BANK_FETCHERS]
+    ))
+    with ThreadPoolExecutor(max_workers=len(func_names)) as executor:
+        futures = {name: executor.submit(_run_fetcher, name) for name in func_names}
+        outcomes = {name: fut.result() for name, fut in futures.items()}
+
+    errors = {}
+    usdt, usdc, banks = [], [], []
+    for provider, func_name in EXCHANGE_FETCHERS:
+        d, err = outcomes[func_name]
+        if not d:
+            errors[provider] = err
+            continue
+        usdt.append({"provider": d["name"], "rate": d["usdt"], "buy": d["usdt_buy"], "sell": d["usdt_sell"]})
+        usdc.append({"provider": d["name"], "rate": d["usdc"], "buy": d["usdc_buy"], "sell": d["usdc_sell"]})
+    for provider, func_name, sub_key in BANK_FETCHERS:
+        d, err = outcomes[func_name]
+        if d and sub_key:
+            d = d.get(sub_key)
+            if not d:
+                err = f"{provider} quote not found"
+        if not d:
+            errors[provider] = err or "fetch failed (no data)"
+            continue
+        banks.append({"provider": d["name"], "sell": d["sell"], "buy": d["buy"]})
+
+    now = datetime.datetime.now(TAIPEI_TZ)
+    return {
+        "timestamp": now.strftime("%Y-%m-%d %H:%M:%S"),
+        "fetched_at": now.isoformat(timespec="seconds"),
+        "status": "success",
+        "USDT": usdt,
+        "USDC": usdc,
+        "USD_BANK": banks,
+        "WITHDRAW_FEES": build_withdraw_fee_ranking(),
+        "errors": errors,
+    }
+
+
+def get_rates_data(force_refresh=False):
+    """回傳匯率資料；45 秒內重複請求直接回快取"""
+    with _rates_cache_lock:
+        cached = _rates_cache["data"]
+        if not force_refresh and cached is not None and time.time() - _rates_cache["ts"] < RATES_CACHE_TTL:
+            return cached
+    data = _collect_rates()
+    with _rates_cache_lock:
+        _rates_cache["data"] = data
+        _rates_cache["ts"] = time.time()
+    return data
+
+
+def clear_rates_cache():
+    with _rates_cache_lock:
+        _rates_cache["data"] = None
+        _rates_cache["ts"] = 0.0
 
 
 # ── API 端點 ──────────────────────────────────────────────────────────
@@ -436,72 +533,13 @@ def get_withdraw_fees():
 
 @app.route("/api/rates")
 def get_rates():
-    import datetime
-    # 並行執行所有交易所與 10 家銀行抓取任務
-    with ThreadPoolExecutor(max_workers=12) as executor:
-        f_max = executor.submit(fetch_max)
-        f_bito = executor.submit(fetch_bitopro)
-        f_hoya = executor.submit(fetch_hoyabit)
-        f_line = executor.submit(fetch_line_bank)
-        f_next = executor.submit(fetch_next_bank)
-        f_cathay = executor.submit(fetch_cathay_bank)
-        f_sinopac = executor.submit(fetch_sinopac_bank)
-        f_richart = executor.submit(fetch_richart_bank)
-        f_ctbc = executor.submit(fetch_ctbc_bank)
-        f_bot = executor.submit(fetch_bot_bank)
-        f_esun = executor.submit(fetch_esun_bank)
-        f_findrate = executor.submit(fetch_findrate_banks)
-
-        max_d = _safe_future_result(f_max)
-        bito_d = _safe_future_result(f_bito)
-        hoya_d = _safe_future_result(f_hoya)
-        line_d = _safe_future_result(f_line)
-        next_d = _safe_future_result(f_next)
-        cathay_d = _safe_future_result(f_cathay)
-        sinopac_d = _safe_future_result(f_sinopac)
-        richart_d = _safe_future_result(f_richart)
-        ctbc_d = _safe_future_result(f_ctbc)
-        bot_d = _safe_future_result(f_bot)
-        esun_d = _safe_future_result(f_esun)
-        findrate_d = _safe_future_result(f_findrate, {}) or {}
-        dbs_d = findrate_d.get("DBS Bank")
-        hsbc_d = findrate_d.get("HSBC Bank")
-
-    result = {
-        "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "status": "success",
-        "USDT": [
-            {"provider": max_d["name"], "rate": max_d["usdt"], "buy": max_d["usdt_buy"], "sell": max_d["usdt_sell"]} if max_d else None,
-            {"provider": bito_d["name"], "rate": bito_d["usdt"], "buy": bito_d["usdt_buy"], "sell": bito_d["usdt_sell"]} if bito_d else None,
-            {"provider": hoya_d["name"], "rate": hoya_d["usdt"], "buy": hoya_d["usdt"], "sell": hoya_d["usdt"]} if hoya_d else None,
-        ],
-        "USDC": [
-            {"provider": max_d["name"], "rate": max_d["usdc"], "buy": max_d["usdc_buy"], "sell": max_d["usdc_sell"]} if max_d else None,
-            {"provider": bito_d["name"], "rate": bito_d["usdc"], "buy": bito_d["usdc_buy"], "sell": bito_d["usdc_sell"]} if bito_d else None,
-            {"provider": hoya_d["name"], "rate": hoya_d["usdc"], "buy": hoya_d["usdc"], "sell": hoya_d["usdc"]} if hoya_d else None,
-        ],
-        "USD_BANK": [
-            {"provider": line_d["name"], "sell": line_d["sell"], "buy": line_d["buy"]} if line_d else None,
-            {"provider": next_d["name"], "sell": next_d["sell"], "buy": next_d["buy"]} if next_d else None,
-            {"provider": cathay_d["name"], "sell": cathay_d["sell"], "buy": cathay_d["buy"]} if cathay_d else None,
-            {"provider": sinopac_d["name"], "sell": sinopac_d["sell"], "buy": sinopac_d["buy"]} if sinopac_d else None,
-            {"provider": richart_d["name"], "sell": richart_d["sell"], "buy": richart_d["buy"]} if richart_d else None,
-            {"provider": ctbc_d["name"], "sell": ctbc_d["sell"], "buy": ctbc_d["buy"]} if ctbc_d else None,
-            {"provider": bot_d["name"], "sell": bot_d["sell"], "buy": bot_d["buy"]} if bot_d else None,
-            {"provider": esun_d["name"], "sell": esun_d["sell"], "buy": esun_d["buy"]} if esun_d else None,
-            {"provider": dbs_d["name"], "sell": dbs_d["sell"], "buy": dbs_d["buy"]} if dbs_d else None,
-            {"provider": hsbc_d["name"], "sell": hsbc_d["sell"], "buy": hsbc_d["buy"]} if hsbc_d else None,
-        ]
-    }
-    
-    # 清除 None
-    for key in ["USDT", "USDC", "USD_BANK"]:
-        result[key] = [i for i in result[key] if i]
-    result["WITHDRAW_FEES"] = build_withdraw_fee_ranking()
-        
-    return jsonify(result)
+    refresh = request.args.get("refresh", "").lower() in ("1", "true", "yes")
+    resp = jsonify(get_rates_data(force_refresh=refresh))
+    resp.headers["Cache-Control"] = "public, s-maxage=30, stale-while-revalidate=30"
+    return resp
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     print("Starting TWD Exchange Rate Comparison Tool...")
     print("Local URL: http://127.0.0.1:5000")
     app.run(host='0.0.0.0', port=5000, debug=False)
