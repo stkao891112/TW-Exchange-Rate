@@ -1,3 +1,4 @@
+import os
 import requests
 import re
 import json
@@ -6,6 +7,7 @@ from flask import Flask, jsonify
 from flask_cors import CORS
 from concurrent.futures import ThreadPoolExecutor
 
+
 # 隱藏 SSL 警告
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -13,6 +15,51 @@ app = Flask(__name__)
 CORS(app)
 
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+
+
+# ── 各交易所提領（轉出）鏈上手續費（手動維護，單位：該幣種數量） ─────────
+WITHDRAW_FEES = {
+    "HOYABIT": {
+        "USDT": {"ERC20": 1.5, "AVAX": 0.14, "Polygon": 0.1, "BNB": 0.02, "TRON": 2.9},
+        "USDC": {"ERC20": 1.2, "Polygon": 0.1, "ARB": 0.11},
+    },
+    "MAX": {
+        "USDT": {"ERC20": 0.4, "TRON": 3, "Polygon": 0.02, "BNB": 0.02, "ARB": 0.11, "AVAX": 0, "Aptos": 0.11},
+        "USDC": {"ERC20": 0.5, "Polygon": 0.02, "Solana": 0.32, "ARB": 0.11},
+    },
+    "BitoPro": {
+        "USDT": {"ERC20": 0.3, "TRON": 2.5, "BNB": 0.1, "Polygon": 0.1},
+        "USDC": {"ERC20": 0.3, "BNB": 0.15, "Polygon": 0.15},
+    },
+}
+
+
+def _competition_rank(items):
+    """依 fee 由低到高排序並給名次；同手續費同名次（1,1,3）。"""
+    items = sorted(items, key=lambda x: (x["fee"], x["provider"]))
+    prev, rank = None, 0
+    for i, it in enumerate(items, 1):
+        if it["fee"] != prev:
+            rank, prev = i, it["fee"]
+        it["rank"] = rank
+    return items
+
+
+def build_withdraw_fee_ranking(fees=None):
+    """回傳 {幣種: {"overall": [全部鏈+交易所排名], "by_chain": {鏈: [該鏈交易所排名]}}}"""
+    fees = WITHDRAW_FEES if fees is None else fees
+    out = {}
+    for coin in ("USDT", "USDC"):
+        rows = [{"provider": p, "chain": c, "fee": float(f)}
+                for p, coins in fees.items() for c, f in coins.get(coin, {}).items()]
+        by_chain = {}
+        for r in rows:
+            by_chain.setdefault(r["chain"], []).append(dict(r))
+        out[coin] = {
+            "overall": _competition_rank([dict(r) for r in rows]),
+            "by_chain": {c: _competition_rank(v) for c, v in sorted(by_chain.items())},
+        }
+    return out
 
 # ── 抓取邏輯 ──────────────────────────────────────────────────────────
 
@@ -217,22 +264,181 @@ def fetch_richart_bank():
         print(f"[ERROR] Taishin Bank fetch failed: {e}")
         return None
 
+def _validate_bank_quote(buy, sell, name):
+    buy_val = float(buy)
+    sell_val = float(sell)
+    if not (sell_val >= buy_val > 0):
+        raise ValueError(f"Invalid USD/TWD quote for {name}: buy={buy_val}, sell={sell_val}")
+    return {"buy": buy_val, "sell": sell_val, "name": name}
+
+
+def parse_ctbc_html(html):
+    """解析 Yahoo 股市中國信託銀行頁面內嵌 JSON 的美元即期買賣價"""
+    for raw_obj in re.findall(r'\{[^{}]*"spotBuyRate"[^{}]*\}', html):
+        if '"USD"' in raw_obj and '"TWD"' in raw_obj:
+            try:
+                data = json.loads(raw_obj)
+            except Exception:
+                continue
+            if data.get("unitCurrency") == "USD" and data.get("targetCurrency") == "TWD":
+                return _validate_bank_quote(data["spotBuyRate"], data["spotSellRate"], "CTBC Bank")
+    raise ValueError("CTBC USD/TWD quote not found")
+
+
+def parse_bot_snapshot(data):
+    """解析 HaoRate RateWise v3 臺灣銀行 snapshot JSON 的美元即期買賣價"""
+    quotes = data.get("quotes", []) if isinstance(data, dict) else []
+    for q in quotes:
+        series_id = q.get("quoteSeriesId", "")
+        if series_id == "fx3:bot:account:online:TW:-:USD-TWD" or (
+            q.get("fromCurrency") == "USD"
+            and q.get("toCurrency") == "TWD"
+            and "account:online" in series_id
+        ):
+            sq = q.get("sourceQuote") or q
+            return _validate_bank_quote(
+                sq["providerBuyPrice"],
+                sq["providerSellPrice"],
+                "Bank of Taiwan"
+            )
+    raise ValueError("BOT online spot USD/TWD quote not found")
+
+
+def parse_bot_csv(csv_text):
+    """解析臺灣銀行官方牌告匯率 CSV 的美元即期買賣價"""
+    if not csv_text or "<html" in csv_text[:500].lower():
+        raise ValueError("BOT CSV returned HTML/WAF challenge")
+    for line in csv_text.splitlines():
+        if line.startswith("USD,"):
+            cols = [c.strip() for c in line.split(",")]
+            if len(cols) > 13:
+                return _validate_bank_quote(cols[3], cols[13], "Bank of Taiwan")
+    raise ValueError("BOT CSV USD row not found")
+
+
+def parse_esun_json(data):
+    """解析玉山銀行官方 LastRateInfo JSON 的美元即期買賣價"""
+    rates_list = data.get("Rates", []) if isinstance(data, dict) else []
+    usd_item = next((item for item in rates_list if item.get("CCY") == "USD/TWD"), None)
+    if not usd_item:
+        raise ValueError("E.SUN USD/TWD quote not found")
+    return _validate_bank_quote(usd_item["BBoardRate"], usd_item["SBoardRate"], "E.SUN Bank")
+
+
+def parse_findrate_html(html):
+    """單次解析 FindRate USD 表格，同時取得星展銀行與匯豐銀行美元即期買賣價"""
+    results = {}
+    targets = [
+        ("DBS Bank", ("星展銀行",)),
+        ("HSBC Bank", ("匯豐銀行", "滙豐銀行")),
+    ]
+    for row in re.findall(r"<tr[^>]*>([\s\S]*?)</tr>", html, re.IGNORECASE):
+        raw_cells = re.findall(r"<t[dh][^>]*>([\s\S]*?)</t[dh]>", row, re.IGNORECASE)
+        if len(raw_cells) < 5:
+            continue
+        cells = [re.sub(r"<[^>]+>", "", c).strip() for c in raw_cells]
+        bank_name = cells[0]
+        for provider, keywords in targets:
+            if provider in results:
+                continue
+            if any(kw in bank_name for kw in keywords):
+                buy_m = re.search(r"\d+(?:\.\d+)?", cells[3].replace(",", ""))
+                sell_m = re.search(r"\d+(?:\.\d+)?", cells[4].replace(",", ""))
+                if buy_m and sell_m:
+                    results[provider] = _validate_bank_quote(
+                        buy_m.group(0),
+                        sell_m.group(0),
+                        provider
+                    )
+    return results
+
+
+def fetch_ctbc_bank():
+    """抓取中國信託商業銀行 (CTBC Bank) 美金即期匯率"""
+    url = "https://tw.stock.yahoo.com/bank/8220000"
+    try:
+        res = requests.get(url, headers=HEADERS, timeout=6)
+        res.encoding = "utf-8"
+        return parse_ctbc_html(res.text)
+    except Exception as e:
+        print(f"[ERROR] CTBC Bank fetch failed: {e}")
+        return None
+
+
+def fetch_bot_bank():
+    """抓取臺灣銀行 (Bank of Taiwan) 美金即期匯率（HaoRate CDN 為主，官版 CSV 備援）"""
+    cdn_base = "https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/v3/"
+    try:
+        current = requests.get(cdn_base + "current.json", headers=HEADERS, timeout=3).json()
+        manifest_path = current["manifest"]["path"]
+        release = requests.get(cdn_base + manifest_path, headers=HEADERS, timeout=3).json()
+        bot_provider = next(p for p in release.get("providers", []) if p.get("providerId") == "bot")
+        snap_path = bot_provider["snapshot"]["path"]
+        snapshot = requests.get(cdn_base + snap_path, headers=HEADERS, timeout=3).json()
+        return parse_bot_snapshot(snapshot)
+    except Exception as e:
+        print(f"[WARN] BOT CDN fetch failed, trying CSV fallback: {e}")
+        try:
+            res = requests.get("https://rate.bot.com.tw/xrt/flcsv/0/day", headers=HEADERS, timeout=3)
+            res.encoding = "utf-8"
+            return parse_bot_csv(res.text)
+        except Exception as fallback_err:
+            print(f"[ERROR] Bank of Taiwan fetch failed: {fallback_err}")
+            return None
+
+
+def fetch_esun_bank():
+    """抓取玉山銀行 (E.SUN Bank) 美金即期匯率"""
+    url = "https://www.esunbank.com/api/client/ExchangeRate/LastRateInfo"
+    try:
+        res = requests.post(url, headers=HEADERS, json={}, timeout=6)
+        return parse_esun_json(res.json())
+    except Exception as e:
+        print(f"[ERROR] E.SUN Bank fetch failed: {e}")
+        return None
+
+
+def fetch_findrate_banks():
+    """單次抓取 FindRate 取得星展銀行 (DBS Bank) 與匯豐銀行 (HSBC Bank) 美金即期匯率"""
+    url = "https://www.findrate.tw/USD/"
+    try:
+        res = requests.get(url, headers=HEADERS, timeout=(2, 4))
+        res.encoding = "utf-8"
+        return parse_findrate_html(res.text)
+    except Exception as e:
+        print(f"[ERROR] FindRate (DBS/HSBC) fetch failed: {e}")
+        return {}
+
+
+def _safe_future_result(future, default=None):
+    try:
+        return future.result()
+    except Exception as e:
+        print(f"[ERROR] Worker future failed: {e}")
+        return default
+
+
 # ── API 端點 ──────────────────────────────────────────────────────────
 
 @app.route("/")
 def index():
     """提供 HTML 文件"""
     try:
-        with open('index.html', 'r', encoding='utf-8') as f:
+        index_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'index.html')
+        with open(index_path, 'r', encoding='utf-8') as f:
             return f.read()
-    except:
+    except Exception:
         return "API 伺服器運行中，請訪問 <a href='/api/rates'>/api/rates</a>"
+
+@app.route("/api/withdraw-fees")
+def get_withdraw_fees():
+    return jsonify(build_withdraw_fee_ranking())
 
 @app.route("/api/rates")
 def get_rates():
     import datetime
-    # 同時執行 8 個抓取任務
-    with ThreadPoolExecutor(max_workers=8) as executor:
+    # 並行執行所有交易所與 10 家銀行抓取任務
+    with ThreadPoolExecutor(max_workers=12) as executor:
         f_max = executor.submit(fetch_max)
         f_bito = executor.submit(fetch_bitopro)
         f_hoya = executor.submit(fetch_hoyabit)
@@ -241,15 +447,25 @@ def get_rates():
         f_cathay = executor.submit(fetch_cathay_bank)
         f_sinopac = executor.submit(fetch_sinopac_bank)
         f_richart = executor.submit(fetch_richart_bank)
-        
-        max_d = f_max.result()
-        bito_d = f_bito.result()
-        hoya_d = f_hoya.result()
-        line_d = f_line.result()
-        next_d = f_next.result()
-        cathay_d = f_cathay.result()
-        sinopac_d = f_sinopac.result()
-        richart_d = f_richart.result()
+        f_ctbc = executor.submit(fetch_ctbc_bank)
+        f_bot = executor.submit(fetch_bot_bank)
+        f_esun = executor.submit(fetch_esun_bank)
+        f_findrate = executor.submit(fetch_findrate_banks)
+
+        max_d = _safe_future_result(f_max)
+        bito_d = _safe_future_result(f_bito)
+        hoya_d = _safe_future_result(f_hoya)
+        line_d = _safe_future_result(f_line)
+        next_d = _safe_future_result(f_next)
+        cathay_d = _safe_future_result(f_cathay)
+        sinopac_d = _safe_future_result(f_sinopac)
+        richart_d = _safe_future_result(f_richart)
+        ctbc_d = _safe_future_result(f_ctbc)
+        bot_d = _safe_future_result(f_bot)
+        esun_d = _safe_future_result(f_esun)
+        findrate_d = _safe_future_result(f_findrate, {}) or {}
+        dbs_d = findrate_d.get("DBS Bank")
+        hsbc_d = findrate_d.get("HSBC Bank")
 
     result = {
         "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -270,12 +486,18 @@ def get_rates():
             {"provider": cathay_d["name"], "sell": cathay_d["sell"], "buy": cathay_d["buy"]} if cathay_d else None,
             {"provider": sinopac_d["name"], "sell": sinopac_d["sell"], "buy": sinopac_d["buy"]} if sinopac_d else None,
             {"provider": richart_d["name"], "sell": richart_d["sell"], "buy": richart_d["buy"]} if richart_d else None,
+            {"provider": ctbc_d["name"], "sell": ctbc_d["sell"], "buy": ctbc_d["buy"]} if ctbc_d else None,
+            {"provider": bot_d["name"], "sell": bot_d["sell"], "buy": bot_d["buy"]} if bot_d else None,
+            {"provider": esun_d["name"], "sell": esun_d["sell"], "buy": esun_d["buy"]} if esun_d else None,
+            {"provider": dbs_d["name"], "sell": dbs_d["sell"], "buy": dbs_d["buy"]} if dbs_d else None,
+            {"provider": hsbc_d["name"], "sell": hsbc_d["sell"], "buy": hsbc_d["buy"]} if hsbc_d else None,
         ]
     }
     
     # 清除 None
     for key in ["USDT", "USDC", "USD_BANK"]:
         result[key] = [i for i in result[key] if i]
+    result["WITHDRAW_FEES"] = build_withdraw_fee_ranking()
         
     return jsonify(result)
 
@@ -283,3 +505,5 @@ if __name__ == "__main__":
     print("Starting TWD Exchange Rate Comparison Tool...")
     print("Local URL: http://127.0.0.1:5000")
     app.run(host='0.0.0.0', port=5000, debug=False)
+
+
